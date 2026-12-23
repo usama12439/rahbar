@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rahbar · AI sales assistant for tyre shops</title>
+<meta name="description" content="Rahbar answers tyre questions in English, Urdu and Arabic from your real stock, and hands prices and bookings to your staff.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Rahbar home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#20252b"/><circle cx="16" cy="16" r="7" fill="#e9ecee"/><circle cx="16" cy="16" r="3" fill="#ffc72c"/><g stroke="#e9ecee" stroke-width="2"><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6.1 6.1l2.8 2.8M23.1 23.1l2.8 2.8M6.1 25.9l2.8-2.8M23.1 8.9l2.8-2.8"/></g></svg>
+      Rahbar
+    </a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#languages">Languages</a>
+      <a href="#rules">Safeguards</a>
+      <a href="#owner">Owner dashboard</a>
+    </nav>
+    <span class="spacer"></span>
+    <a class="btn btn-ghost" href="https://github.com/usama12439/rahbar">View code</a>
+    <a class="btn btn-dark" href="#try">Try the assistant</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" id="try">
+    <div class="wrap">
+      <div>
+        <h1>Every tyre question answered, in your customer's language.</h1>
+        <p class="lede">Rahbar is an AI sales assistant for tyre shops. It finds the right size for the car, compares tyres from the stock you actually have, and passes prices and bookings to your staff.</p>
+        <div class="ctas">
+          <a class="btn btn-dark" href="#chat-input" id="cta-try">Ask it about a car</a>
+          <a class="btn btn-ghost" href="#owner">See the owner dashboard</a>
+        </div>
+
+      </div>
+
+      <div class="chat" role="region" aria-label="Chat with Rahbar">
+        <header>
+          <span class="avatar"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="#20252b" stroke-width="5"/><circle cx="16" cy="16" r="3" fill="#20252b"/></svg></span>
+          <div><strong>Al Majeed Tyres</strong><small><span class="dot"></span>Rahbar replies instantly</small></div>
+          <span class="engine" id="engine">…</span>
+        </header>
+        <div class="log" id="log" aria-live="polite"></div>
+        <div class="chips" id="chips"></div>
+        <form class="composer" id="composer">
+          <label for="chat-input" class="sr-only" style="position:absolute;left:-9999px">Message</label>
+          <input id="chat-input" dir="auto" autocomplete="off" placeholder="Type your car or tyre size…">
+          <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="sidewall-band" aria-label="How to read a tyre size">
+    <svg class="sidewall" viewBox="0 0 1600 360" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <defs><path id="arc" d="M -200 1160 A 1000 1000 0 0 1 1800 1160"/><linearGradient id="fade" x1="0" x2="0" gradientUnits="userSpaceOnUse" y1="60" y2="360"><stop offset="0" stop-color="#2e353d"/><stop offset="1" stop-color="#20252b"/></linearGradient></defs>
+      <circle cx="800" cy="1160" r="1090" fill="url(#fade)"/>
+      <circle cx="800" cy="1160" r="900" fill="#20252b"/>
+      <text font-size="40"><textPath href="#arc" startOffset="34%">RADIAL</textPath></text>
+      <text font-size="40"><textPath href="#arc" startOffset="41.5%" class="code">195/65 R15 91H</textPath></text>
+      <text font-size="40"><textPath href="#arc" startOffset="57%">TUBELESS</textPath></text>
+    </svg>
+    <div class="wrap decode-wrap">
+      <p class="decode-title">Most customers don't know their tyre size. Rahbar reads it for them.</p>
+      <div class="decode">
+        <span class="part">195</span><span class="part">65</span><span class="part">R15</span>
+        <span class="meaning">Width in millimetres</span><span class="meaning">Sidewall height as a % of the width</span><span class="meaning">Radial build, fits a 15-inch wheel</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="how">
+    <div class="wrap">
+      <h2>What happens when a customer asks</h2>
+      <p class="intro">Rahbar is an agent, not a script. It decides which of the shop's tools to use, and every fact in its answer comes from those tools.</p>
+      <ol class="flow">
+        <li><span class="n">1</span><h3>Understands the request</h3><p>Reads English, Urdu, Roman Urdu or Arabic and works out the car, the size and what matters to the customer.</p></li>
+        <li><span class="n">2</span><h3>Checks fitment</h3><p>Looks up the usual sizes for the car, and asks the customer to confirm the size on their current tyre.</p></li>
+        <li><span class="n">3</span><h3>Searches real stock</h3><p>Finds matching tyres, compares wear, wet grip, noise and warranty, and checks which branch has them.</p></li>
+        <li><span class="n">4</span><h3>Hands over when it should</h3><p>Prices, bookings and anything uncertain go to staff as a ticket, so the agent never guesses.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band langs" id="languages">
+    <div class="wrap">
+      <h2>One question, four ways to ask it</h2>
+      <p class="intro">Customers in Pakistan and the Gulf mix languages and scripts. Rahbar replies in whichever one they used.</p>
+      <div class="langgrid">
+        <div><small>English</small><q lang="en">Which tyre is better for my Corolla?</q></div>
+        <div><small>Urdu</small><q lang="ur" dir="rtl">میری کرولا کے لیے کون سا ٹائر بہتر ہے؟</q></div>
+        <div><small>Roman Urdu</small><q lang="ur-Latn">Meri Corolla ke liye kaunsa tyre behtar hai?</q></div>
+        <div><small>Arabic</small><q lang="ar" dir="rtl">أي إطار أفضل لسيارتي كورولا؟</q></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="rules">
+    <div class="wrap rules">
+      <div>
+        <h2>Built to be trusted with your customers</h2>
+        <p class="intro">These rules are enforced in code, outside the language model, so they hold even if the model gets something wrong.</p>
+      </div>
+      <dl>
+        <dt>Never quotes a price</dt><dd>Prices move daily. Price questions become a ticket for staff, and any model reply containing an amount is blocked.</dd>
+        <dt>Never books or holds stock</dt><dd>Bookings stay with people who can see the workshop schedule.</dd>
+        <dt>Only answers from shop data</dt><dd>Tyres, sizes and stock levels come from the catalogue tools, never from the model's memory.</dd>
+        <dt>Keeps personal data out of logs</dt><dd>Phone numbers, ID numbers and number plates are removed before anything is stored.</dd>
+        <dt>Says when it isn't sure</dt><dd>Questions it can't answer reliably go to staff instead of getting a confident guess.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="band owner" id="owner">
+    <div class="wrap">
+      <h2>The owner sees every conversation</h2>
+      <p class="intro">Live numbers from this demo. Chat above and watch them change.</p>
+      <div class="dash">
+        <aside>
+          <b>Al Majeed Tyres</b>
+          <span class="on">Overview</span>
+          <span>Handoffs</span>
+          <span>Catalogue</span>
+          <span>Settings</span>
+        </aside>
+        <main>
+          <div class="kpis">
+            <div><small>Conversations</small><span id="k-conv">0</span></div>
+            <div><small>Messages</small><span id="k-msg">0</span></div>
+            <div><small>Answered by Rahbar</small><span id="k-auto">0%</span></div>
+            <div><small>Open handoffs</small><span id="k-open">0</span></div>
+          </div>
+          <div class="cols">
+            <div><h4>Languages customers used</h4><div id="langbars"></div></div>
+            <div><h4>Handoffs to staff</h4><div id="tickets"></div></div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Rahbar, built by Usama Majeed for the Beyond Data Challenge, NextGen2030 2.0.</span>
+    <span>Demo data only: all tyre brands and stock figures are invented.</span>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
