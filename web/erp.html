@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TijarahOS demo ERP · Rahbar</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/erp.css">
+</head>
+<body class="erp-body">
+<div class="erp">
+  <aside class="erp-side">
+    <a class="erp-brand" href="/erp">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="7" fill="#ffc72c"/><path d="M10 11h12M16 11v12" stroke="#20252b" stroke-width="3.2" stroke-linecap="round"/></svg>
+      <span>TijarahOS<small>Demo ERP</small></span>
+    </a>
+    <label class="erp-label" for="biz">Business</label>
+    <select id="biz"></select>
+    <nav aria-label="ERP sections">
+      <a href="#overview" data-view="overview">Overview</a>
+      <a href="#products" data-view="products">Products and rates</a>
+      <a href="#vouchers" data-view="vouchers">Stock vouchers</a>
+      <a href="#tasks" data-view="tasks">Tasks from Rahbar <span class="count" id="task-count"></span></a>
+    </nav>
+    <a class="erp-chat" href="/" id="chat-link">Open Rahbar chat</a>
+    <p class="erp-note">Demo data only. Rahbar reads this ERP live: change a rate or record a sale, then ask Rahbar.</p>
+  </aside>
+
+  <main class="erp-main">
+    <header class="erp-top">
+      <h1 id="title">Overview</h1>
+      <span class="erp-sub" id="sub"></span>
+    </header>
+
+    <section data-panel="overview">
+      <div class="erp-kpis" id="kpis"></div>
+      <div class="erp-grid">
+        <div class="erp-card"><h2>Low stock</h2><div id="low"></div></div>
+        <div class="erp-card"><h2>Latest vouchers</h2><div id="latest"></div></div>
+      </div>
+    </section>
+
+    <section data-panel="products" hidden>
+      <div class="erp-tools">
+        <input id="q" type="search" placeholder="Search brand, model or size" aria-label="Search products">
+        <select id="cat" aria-label="Category"></select>
+        <span class="erp-hint">Edit a sale rate and press Save. Rahbar quotes the new rate straight away.</span>
+      </div>
+      <div class="erp-card erp-scroll"><table class="erp-table" id="ptable"></table></div>
+    </section>
+
+    <section data-panel="vouchers" hidden>
+      <div class="erp-grid">
+        <form class="erp-card" id="vform">
+          <h2>New voucher</h2>
+          <div class="erp-row">
+            <label>Type<select id="vtype"><option value="purchase">Purchase</option><option value="sale">Sale</option><option value="transfer">Transfer</option></select></label>
+            <label>Branch<select id="vbranch"></select></label>
+            <label id="vto-wrap" hidden>To branch<select id="vto"></select></label>
+          </div>
+          <div class="erp-row">
+            <label class="grow">Product<select id="vprod"></select></label>
+            <label>Qty<input id="vqty" type="number" min="1" value="1"></label>
+            <button type="button" class="btn btn-ghost" id="vadd">Add line</button>
+          </div>
+          <ul class="erp-lines" id="vlines"></ul>
+          <label>Note<input id="vnote" maxlength="200" placeholder="Optional"></label>
+          <p class="erp-msg" id="vmsg" role="status"></p>
+          <button class="btn btn-dark" id="vsave">Save voucher</button>
+        </form>
+        <div class="erp-card"><h2>Recent vouchers</h2><div id="vlist"></div></div>
+      </div>
+    </section>
+
+    <section data-panel="tasks" hidden>
+      <div class="erp-card"><table class="erp-table" id="ttable"></table></div>
+    </section>
+  </main>
+</div>
+<script src="assets/erp.js"></script>
+</body>
+</html>
