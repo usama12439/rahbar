@@ -223,14 +223,11 @@ class RahbarAgent:
     def _pick_ids(self, biz, s, msg) -> list[str]:
         """Products the customer named (by brand or model), else the ones just shown."""
         low = msg.lower()
-        named = []
         pool = s.last_ids or []
         products = {p["id"]: p for p in biz.products()}
-        for i in pool:
-            p = products[i]
-            if p["brand"].lower() in low or p["model"].lower() in low:
-                named.append(i)
-        return named or pool
+        by_model = [i for i in pool if products[i]["model"].lower() in low]
+        by_brand = [i for i in pool if products[i]["brand"].lower() in low]
+        return by_model or by_brand or pool
 
     def _ensure_results(self, biz, kit, s, msg, lang, trace):
         if not s.last_ids:

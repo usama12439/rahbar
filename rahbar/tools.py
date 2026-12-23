@@ -107,7 +107,8 @@ class Toolkit:
             return {"error": "No branch has enough stock."}
         task = self.biz.erp.create_task(
             "transfer", f'Transfer {quantity} x {p["brand"]} {p["model"]} {p["variant"]}'.strip(),
-            f"From {source} to {to_branch}, requested by a customer through Rahbar.", self.language)
+            f"From {self.biz.branch_label(source, 'en')} to {self.biz.branch_label(to_branch, 'en')}, requested by a customer through Rahbar.",
+            self.language)
         return {"task": task["id"], "from": source, "to": to_branch, "available_at_source": s[source]}
 
     def get_prices(self, product_ids: list[str]) -> dict:
