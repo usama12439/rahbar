@@ -13,6 +13,17 @@ from .guardrails import redact
 
 LOG_DIR = Path(__file__).resolve().parents[1] / "var"
 _lock = threading.Lock()
+_AR = str.maketrans({"آ": "ا", "أ": "ا", "إ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه", "ـ": "",
+                     "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+                     "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4", "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9",
+                     "ئ": "ی", "ي": "ی"})
+
+
+def norm(text: str) -> str:
+    """Lower-case and fold Arabic and Urdu spelling variants, so آيفون, أيفون and ایفون all match."""
+    return re.sub(r"[\u064B-\u0652]", "", (text or "").lower().translate(_AR))
+
+
 TIER_ORDER = {"premium": 0, "mid": 1, "value": 2}
 GRADE = {"A": 5, "B": 4, "C": 3, "D": 2, "E": 1}
 
@@ -38,11 +49,12 @@ class Toolkit:
     # ---------------------------------------------------------- tools
     def find_fit(self, item: str) -> dict:
         """Find what fits a customer's vehicle or device, e.g. 'Corolla' (tyre sizes) or 'iPhone 15' (compatible accessories)."""
-        q = (item or "").lower()
+        q = norm(item)
         best = None
         for f in self.biz.fitment:
             for name in [f["name"].lower(), *f["aliases"]]:
-                if name and re.search(rf"(?<!\w){re.escape(name.lower())}(?!\w)", q):
+                name = norm(name)
+                if name and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", q):
                     if best is None or len(name) > best[1]:
                         best = (f, len(name))
         if not best:
@@ -98,18 +110,55 @@ class Toolkit:
                 "branches": s, "total": sum(s.values())}
 
     def request_transfer(self, product_id: str, to_branch: str, quantity: int = 1) -> dict:
-        """Ask staff to move stock to the branch the customer wants, as a task in the ERP."""
+        """Ask staff to move stock to the branch the customer wants. In the full ERP this is a transfer
+        request that staff approve in the AI inbox; stock only moves when they do."""
         p, s = self._product(product_id), self.biz.erp.stock(product_id)
-        if not p or to_branch not in s:
+        branches = {b["id"]: b for b in self.biz.erp.branches()}
+        if not p or to_branch not in branches:
             return {"error": "Unknown product or branch."}
-        source = max(s, key=s.get)
-        if s[source] < quantity:
+        options = {b: q for b, q in s.items() if b != to_branch and q >= quantity}
+        if not options:
             return {"error": "No branch has enough stock."}
+        head = next((b for b in options if branches[b].get("is_head")), None)
+        source = head or max(options, key=options.get)
+        if hasattr(self.biz.erp, "request_transfer"):
+            r = self.biz.erp.request_transfer(product_id, source, to_branch, quantity, self.language)
+            return {"task": r["request"], "from": source, "to": to_branch, "available_at_source": s[source]}
         task = self.biz.erp.create_task(
             "transfer", f'Transfer {quantity} x {p["brand"]} {p["model"]} {p["variant"]}'.strip(),
             f"From {self.biz.branch_label(source, 'en')} to {self.biz.branch_label(to_branch, 'en')}, requested by a customer through Rahbar.",
             self.language)
         return {"task": task["id"], "from": source, "to": to_branch, "available_at_source": s[source]}
+
+    def place_order(self, product_id: str, quantity: int = 1, branch: str = "") -> dict:
+        """The customer wants to buy. Sends a sale order to the ERP for staff to confirm at the counter.
+        Nothing is charged and no stock moves until staff post the sales invoice."""
+        p = self._product(product_id)
+        if not p:
+            return {"error": f"Unknown product {product_id}"}
+        quantity = max(1, min(int(quantity or 1), 20))
+        erp = self.biz.erp
+        if not hasattr(erp, "request_order"):
+            task = erp.create_task("handoff", "order request", f"{quantity} x {p['brand']} {p['model']} {p['variant']}", self.language)
+            return {"order": task["id"], "confirmed": False}
+        s = erp.stock(product_id)
+        if branch and s.get(branch, 0) < quantity:
+            branch = ""  # that shop doesn't have enough; pick one that does
+        if not branch:
+            shops = [b["id"] for b in erp.branches() if not b["is_head"]]
+            home = self.biz.profile.get("home_branch")
+            if home in shops and s.get(home, 0) >= quantity:
+                branch = home
+            else:
+                branch = next((b for b in sorted(shops, key=lambda b: -s.get(b, 0)) if s.get(b, 0) >= quantity), "")
+        if not branch:
+            return {"error": "No shop has that many in stock.", "stock": s}
+        if s.get(branch, 0) < quantity:
+            return {"error": "Not enough stock at that branch.", "stock": s}
+        r = erp.request_order(product_id, quantity, branch, self.language)
+        r["currency"] = self.biz.profile["currency"]
+        r["branch_id"] = branch
+        return r
 
     def get_prices(self, product_ids: list[str]) -> dict:
         """Today's prices from the ERP, only if this business allows Rahbar to share them."""
@@ -137,7 +186,8 @@ class Toolkit:
 
     def as_functions(self) -> dict:
         return {n: getattr(self, n) for n in ("find_fit", "search_products", "compare_products", "check_stock",
-                                              "request_transfer", "get_prices", "business_info", "handoff_to_staff")}
+                                              "request_transfer", "place_order", "get_prices", "business_info",
+                                              "handoff_to_staff")}
 
 
 # ---------------------------------------------------------- conversation log

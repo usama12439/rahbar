@@ -24,6 +24,20 @@ HOURS_WORDS = re.compile(r"\b(open|hours|timing|timings|location|address|close|c
 GREET_WORDS = re.compile(r"^\s*(hi|hello|hey|salam|assalam[a-z ]*|aoa|salaam)\b|^\s*(السلام|سلام|مرحبا|أهلا|اهلا)", re.I)
 CHEAP_WORDS = re.compile(r"\b(budget|cheap|cheapest|economical|value|sasta|saste|kifayati)\b|سستا|سستے|کفایتی|اقتصادي|رخيص", re.I)
 PREMIUM_WORDS = re.compile(r"\b(premium|best|top|branded|fast)\b|بہترین|پریمیم|ممتاز|الأفضل|فاخر|سريع", re.I)
+ORDER_WORDS = re.compile(
+    r"\b(i'?ll take|i will take|i want to buy|i'?d like to buy|order|place an order|lena hai|le lunga|chahiye order|kharidna|khareedna|book karo|order karo|bhej do)\b"
+    r"|خریدنا|آرڈر|لینا ہے|لے لوں|أريد شراء|اشتري|أشتري|اطلب|أطلب|طلب",
+    re.I)
+QTY = re.compile(r"(?<![\d/])(\d{1,2})(?![\d/])\s*(?:x|pcs|pieces|tyres|tires|ٹائر|عدد|قطع|of)?", re.I)
+QTY_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "pair": 2, "set": 4, "ek": 1, "do": 2,
+             "teen": 3, "chaar": 4, "char": 4, "ایک": 1, "دو": 2, "تین": 3, "چار": 4, "واحد": 1, "اثنين": 2, "أربعة": 4, "اربعة": 4}
+DISCOUNT_WORDS = re.compile(r"\b(discount|kam kar|kam karo|last price|best price|final price kam|rebate|concession)\b|رعایت|ڈسکاؤنٹ|کم کر|خصم|تخفيض", re.I)
+INTERNAL_WORDS = re.compile(r"\b(cost price|purchase price|buying price|purchase rate|cost rate|margin|profit|wholesale|dealer price|khareed ki)\b"
+                            r"|قیمت خرید|خرید کی|منافع|سعر الشراء|سعر التكلفة|هامش|ربح|أرباح", re.I)
+WHERE_WORDS = re.compile(r"\b(where|kahan|kidhar|location|address|directions?)\b|کہاں|کدھر|پتہ|أين|وين|عنوان|موقع", re.I)
+CONTACT_WORDS = re.compile(r"\b(call me|call back|callback|contact me|whatsapp me|my number|mera number|mujhe call|call karo|call kar)\b"
+                           r"|مجھے کال|میرا نمبر|کال کریں|اتصل بي|رقمي|كلمني", re.I)
+CONTACT_PHONE = re.compile(r"(?:\+|\b0)\d[\d\s\-]{8,}\d")
 CHINA_WORDS = re.compile(r"\b(chinese|china|chaina|cheeni)\b|چائنہ|چینی|صيني|صينية|الصين", re.I)
 USE_WORDS = {
     "highway": re.compile(r"\b(highway|motorway|long trips?)\b|موٹروے|الطريق السريع", re.I),
@@ -38,8 +52,10 @@ Rules you must always follow:
 - Reply in the customer's language: English, Urdu script, Roman Urdu or Arabic (detected: {lang}).
 - Only state facts your tools returned. Never invent a product, a spec, a stock figure or a price.
 - Prices: {price_rule}
-- Never take a booking or hold stock; use handoff_to_staff. If the customer's branch has none but
-  another branch does, you may use request_transfer.
+- Never take a booking or hold stock. If the customer wants to buy, use place_order: it sends a sale order
+  to the ERP for staff to confirm; nothing is charged and no stock moves until they post the invoice.
+  If the customer's branch has none but another branch does, use request_transfer (staff approve it).
+- You are a user of the ERP with limited rights: you cannot change rates, see cost prices or read ledgers.
 - Use find_fit when the customer names a vehicle or device. {fit_rule}
 - If you are unsure or the request is outside the shop's products, call handoff_to_staff instead of guessing.
 - Do not ask for or repeat phone numbers, ID numbers or number plates.
@@ -52,6 +68,8 @@ class Session:
     thing: str | None = None
     category: str | None = None
     last_ids: list[str] = field(default_factory=list)
+    branch: str | None = None
+    focus: str | None = None
     history: list[dict] = field(default_factory=list)
 
 
@@ -123,11 +141,18 @@ class RahbarAgent:
     @staticmethod
     def _branch_in(biz: Business, msg: str) -> str | None:
         low = msg.lower()
+        found = []
         for bid, b in biz.branch_names().items():
             names = [b["name_en"].lower(), b["name_ur"], b["name_ar"]]
-            if any(n and n in low for n in names):
-                return bid
-        return None
+            short = re.sub(r"\s+(tyres|branch)$", "", b["name_en"].lower())
+            if short != b["name_en"].lower() and not short.startswith("al majeed"):
+                names.append(short)
+            if b.get("is_head"):
+                names += ["head office", "warehouse", "godown", "ہیڈ آفس", "گودام", "المستودع", "المكتب الرئيسي"]
+            hit = max((len(n) for n in names if n and n in low), default=0)
+            if hit:
+                found.append((hit, bid))
+        return max(found)[1] if found else None
 
     def _what(self, biz, s, lang) -> str:
         cat = biz.profile["categories"].get(s.category, {}).get("label", {}).get(lang) if s.category else None
@@ -142,16 +167,38 @@ class RahbarAgent:
         trace: list[dict] = []
         shop = biz.name(lang)
 
+        if CONTACT_PHONE.search(msg) or g.EMAIL.search(msg) or CONTACT_WORDS.search(msg):
+            return self._reply(biz, say("privacy_contact", lang, hours=biz.profile["hours"][lang]), lang, trace)
         if g.out_of_scope(msg):
             return self._reply(biz, say("out_of_scope", lang, shop=shop), lang, trace)
-        if g.asks_price(msg):
-            if biz.policies["share_prices"] and s.last_ids:
+        if INTERNAL_WORDS.search(msg):
+            return self._reply(biz, say("internal_refused", lang), lang, trace)
+        shares = biz.policies["share_prices"]
+        if shares and DISCOUNT_WORDS.search(msg):
+            t = self._handoff(kit, trace, "discount request", msg)
+            return self._reply(biz, say("discount_policy", lang, ticket=t), lang, trace, handoff=t)
+        price_asked = g.asks_price(msg)
+        if price_asked:
+            new_item = biz.find_key(msg) or kit.find_fit(msg)["found"] or biz.find_category(msg)
+            if shares and s.last_ids and not new_item:
                 ids = self._pick_ids(biz, s, msg)[:3]
                 res = self._call(kit, trace, "get_prices", product_ids=ids)
                 lines = "\n".join(f'• {ltr(p["name"], lang)}: {money(p["price"], p["currency"], lang)}' for p in res["prices"])
                 return self._reply(biz, say("price_list", lang, lines=lines).replace("\u2066\u2066", "\u2066"), lang, trace)
-            t = self._handoff(kit, trace, "price request", msg)
-            return self._reply(biz, say("price_policy", lang, ticket=t), lang, trace, handoff=t)
+            if not shares:
+                t = self._handoff(kit, trace, "price request", msg)
+                return self._reply(biz, say("price_policy", lang, ticket=t), lang, trace, handoff=t)
+            if not new_item:
+                return self._reply(biz, say("price_which", lang), lang, trace)
+            # A price question that names a size or car: search it, the results carry today's rates.
+        if ORDER_WORDS.search(msg) and not price_asked and (s.last_ids or s.keys):
+            return self._order(biz, kit, s, msg, lang, trace)
+        branch_q = self._branch_in(biz, msg)
+        if branch_q and WHERE_WORDS.search(msg) and not biz.find_key(msg):
+            self._call(kit, trace, "business_info")
+            return self._reply(biz, say("branch_info", lang, branch=biz.branch_label(branch_q, lang),
+                                        city=biz.profile.get("city_l", {}).get(lang, biz.profile["city"]),
+                                        hours=biz.profile["hours"][lang]), lang, trace)
         if g.asks_booking(msg):
             t = self._handoff(kit, trace, "booking request", msg)
             return self._reply(biz, say("booking_policy", lang, ticket=t), lang, trace, handoff=t)
@@ -197,7 +244,7 @@ class RahbarAgent:
 
         if GREET_WORDS.search(msg):
             return self._reply(biz, say("greeting", lang, shop=shop, hint=biz.text("greet_hint", lang)).replace("\u2066", "").replace("\u2069", ""), lang, trace)
-        if len(msg.split()) <= 4:
+        if len(msg.split()) <= 4 or branch:
             return self._reply(biz, biz.text("ask", lang), lang, trace)
         if not re.search(r"\b(tyre|tire|phone|case|charger|size|stock|product)\b|ٹائر|فون|گاڑی|إطار|جوال|سيارة|مقاس", msg, re.I):
             return self._reply(biz, say("out_of_scope", lang, shop=shop), lang, trace)
@@ -216,6 +263,7 @@ class RahbarAgent:
             t = self._handoff(kit, trace, "not in stock", f"Customer asked for {' '.join(s.keys)} {s.category or ''}".strip())
             return self._reply(biz, prefix + say("none_in_stock", lang, what=what, ticket=t).replace("\u2066\u2066", "\u2066").replace("\u2069\u2069", "\u2069"), lang, trace, handoff=t)
         s.last_ids = [p["id"] for p in res["products"]]
+        s.focus = None
         lines = "\n".join(f"• {product_line(p, biz.profile['metrics'], lang)}" for p in res["products"])
         intro = say("results_intro", lang, what=what).replace("\u2066\u2066", "\u2066").replace("\u2069\u2069", "\u2069")
         return self._reply(biz, f'{prefix}{intro}\n{lines}\n\n{say("results_outro", lang)}', lang, trace, res["products"])
@@ -227,7 +275,16 @@ class RahbarAgent:
         products = {p["id"]: p for p in biz.products()}
         by_model = [i for i in pool if products[i]["model"].lower() in low]
         by_brand = [i for i in pool if products[i]["brand"].lower() in low]
-        return by_model or by_brand or pool
+        if by_model or by_brand:
+            return by_model or by_brand
+        if s.focus in pool:
+            return [s.focus] + [i for i in pool if i != s.focus]
+        return pool
+
+    def _named(self, biz, s, msg) -> bool:
+        low = msg.lower()
+        return any(p["model"].lower() in low or p["brand"].lower() in low
+                   for p in biz.products() if p["id"] in (s.last_ids or []))
 
     def _ensure_results(self, biz, kit, s, msg, lang, trace):
         if not s.last_ids:
@@ -274,13 +331,25 @@ class RahbarAgent:
         missing = self._named_brand_missing(biz, s, msg, lang)
         if missing:
             return self._reply(biz, missing, lang, trace)
-        res = self._call(kit, trace, "check_stock", product_id=self._pick_ids(biz, s, msg)[0])
+        s.focus = self._pick_ids(biz, s, msg)[0]
+        res = self._call(kit, trace, "check_stock", product_id=s.focus)
         lines = LABELS["sep"][lang].join(f"{biz.branch_label(b, lang)} {ltr(res['branches'].get(b, 0), lang)}" for b in biz.branch_names())
         return self._reply(biz, say("stock", lang, name=res["name"] + (" " + res["variant"] if res["variant"] else ""), lines=lines, total=res["total"]), lang, trace)
 
     def _at_branch(self, biz, kit, s, msg, lang, trace, branch):
         self._ensure_results(biz, kit, s, msg, lang, trace)
-        pid = self._pick_ids(biz, s, msg)[0]
+        s.branch = branch
+        ids = self._pick_ids(biz, s, msg)
+        if not self._named(biz, s, msg) and not s.focus:
+            # "Do you have it at X?" after a list: answer with the first shown product that is there.
+            for cand in ids[:4]:
+                r = self._call(kit, trace, "check_stock", product_id=cand)
+                if r["branches"].get(branch, 0) > 0:
+                    s.focus = cand
+                    return self._reply(biz, say("in_branch", lang, branch=biz.branch_label(branch, lang),
+                                                n=r["branches"][branch], name=r["name"]), lang, trace)
+        pid = ids[0]
+        s.focus = pid
         res = self._call(kit, trace, "check_stock", product_id=pid)
         here = res["branches"].get(branch, 0)
         name = res["name"]
@@ -293,6 +362,39 @@ class RahbarAgent:
         text = say("transfer", lang, branch=biz.branch_label(branch, lang), name=name,
                    source=biz.branch_label(tr["from"], lang), n=tr["available_at_source"], ticket=tr["task"])
         return self._reply(biz, text, lang, trace, handoff=tr["task"])
+
+    def _qty(self, msg: str) -> int | None:
+        cleaned = re.sub(r"\d{3}\s*/\s*\d{2}\s*[- ]?Z?R\s*\d{2}", " ", msg, flags=re.I)
+        m = QTY.search(cleaned)
+        if m:
+            return int(m.group(1))
+        low = cleaned.lower()
+        for w, n in QTY_WORDS.items():
+            if re.search(rf"(?<!\w){re.escape(w)}(?!\w)", low):
+                return n
+        return None
+
+    def _order(self, biz, kit, s, msg, lang, trace):
+        self._ensure_results(biz, kit, s, msg, lang, trace)
+        qty = self._qty(msg)
+        ids = self._pick_ids(biz, s, msg)
+        named = self._named(biz, s, msg) or bool(s.focus)
+        if not qty and not named:
+            return self._reply(biz, say("order_which", lang), lang, trace)
+        pid = ids[0]
+        branch = self._branch_in(biz, msg) or s.branch or ""
+        res = self._call(kit, trace, "place_order", product_id=pid, quantity=qty or 1, branch=branch)
+        if "error" in res:
+            p = next(p for p in biz.products() if p["id"] == pid)
+            name = f'{p["brand"]} {p["model"]} {p["variant"]}'.strip()
+            t = self._handoff(kit, trace, "order needs stock", f"{qty or 1} x {name}")
+            return self._reply(biz, say("order_no_stock", lang, qty=qty or 1, item=name, ticket=t), lang, trace, handoff=t)
+        if "total" not in res:
+            return self._reply(biz, say("unsure", lang, ticket=res["order"]), lang, trace, handoff=res["order"])
+        text = say("order_placed", lang, order=res["order"], branch=biz.branch_label(res["branch_id"], lang),
+                   qty=res["qty"], item=res["item"], rate=money(res["rate"], res["currency"], lang),
+                   total=money(res["total"], res["currency"], lang)).replace("\u2066\u2066", "\u2066").replace("\u2069\u2069", "\u2069")
+        return self._reply(biz, text, lang, trace, handoff=res["order"])
 
     # ------------------------------------------------------------ Gemini engine
     def _gemini(self, biz: Business, kit: Toolkit, s: Session, msg: str, lang: str):
