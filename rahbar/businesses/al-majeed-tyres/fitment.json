@@ -1,0 +1,19 @@
+{
+ "_notice": "Illustrative fitment table for the demo. Sizes vary by year and trim; Rahbar always asks the customer to confirm the size printed on their current tyre.",
+ "items": [
+  {"name": "Suzuki Alto", "aliases": ["alto", "آلٹو", "ألتو"], "keys": ["145/80R13"]},
+  {"name": "Suzuki Wagon R", "aliases": ["wagon r", "wagonr", "ویگن آر"], "keys": ["155/65R13"]},
+  {"name": "Suzuki Cultus", "aliases": ["cultus", "کلٹس"], "keys": ["165/65R14"]},
+  {"name": "Suzuki Swift", "aliases": ["swift", "سوئفٹ", "سويفت"], "keys": ["175/65R14", "185/55R16"]},
+  {"name": "Toyota Yaris", "aliases": ["yaris", "یارس", "يارس"], "keys": ["185/65R15", "185/55R16"]},
+  {"name": "Toyota Corolla", "aliases": ["corolla", "کرولا", "كورولا"], "keys": ["195/65R15", "205/55R16"]},
+  {"name": "Honda City", "aliases": ["honda city", "city", "سٹی", "سيتي"], "keys": ["185/65R15", "185/55R16"]},
+  {"name": "Honda Civic", "aliases": ["civic", "سوک", "سيفيك"], "keys": ["205/55R16", "215/55R17"]},
+  {"name": "Hyundai Elantra", "aliases": ["elantra", "ایلانٹرا", "النترا"], "keys": ["205/55R16", "225/45R17"]},
+  {"name": "Nissan Sunny", "aliases": ["sunny", "سنی", "صني"], "keys": ["185/65R15"]},
+  {"name": "Toyota Camry", "aliases": ["camry", "کیمری", "كامري"], "keys": ["215/55R17"]},
+  {"name": "Kia Sportage", "aliases": ["sportage", "سپورٹیج", "سبورتاج"], "keys": ["225/60R17"]},
+  {"name": "Toyota Hilux", "aliases": ["hilux", "ہائلکس", "هايلكس"], "keys": ["265/65R17"]},
+  {"name": "Toyota Land Cruiser Prado", "aliases": ["prado", "پراڈو", "برادو"], "keys": ["265/65R17"]}
+ ]
+}

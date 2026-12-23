@@ -1,0 +1,51 @@
+{
+ "_notice": "Demo business profile. Branch names, hours and phone number are placeholders.",
+ "slug": "al-majeed-tyres",
+ "name": {"en": "Al Majeed Tyres", "ur": "المجید ٹائرز", "ur-roman": "Al Majeed Tyres", "ar": "المجيد للإطارات"},
+ "industry": {"en": "Tyre retailer", "ur": "ٹائر ڈیلر", "ur-roman": "Tyre dealer", "ar": "متجر إطارات"},
+ "city": "Lahore",
+ "currency": "PKR",
+ "erp": "TijarahOS",
+ "hours": {"en": "Saturday to Thursday, 10:00 to 21:00", "ur": "ہفتہ سے جمعرات، صبح 10 بجے سے رات 9 بجے تک", "ur-roman": "Hafta se Jumeraat, subah 10 se raat 9 baje tak", "ar": "من السبت إلى الخميس، من 10 صباحاً حتى 9 مساءً"},
+ "policies": {"share_prices": false, "take_bookings": false,
+   "price_reason": "Sale rates are not fixed in the ERP; staff confirm today's price."},
+ "key_regex": "(\\d{3})\\s*/\\s*(\\d{2})\\s*[- ]?\\s*Z?R\\s*(\\d{2})",
+ "key_format": "{0}/{1}R{2}",
+ "categories": {},
+ "metrics": [
+  {"key": "treadwear", "better": "high", "label": {"en": "tread life", "ur": "ٹریڈ لائف", "ur-roman": "tread life", "ar": "عمر المداس"}},
+  {"key": "wet_grip", "better": "grade", "label": {"en": "wet grip", "ur": "گیلی سڑک پر گرفت", "ur-roman": "wet grip", "ar": "التماسك على المبلل"}},
+  {"key": "noise_db", "better": "low", "unit": "dB", "label": {"en": "noise", "ur": "آواز", "ur-roman": "awaaz", "ar": "الضجيج"}},
+  {"key": "warranty_km", "better": "high", "unit": "km", "label": {"en": "warranty", "ur": "وارنٹی", "ur-roman": "warranty", "ar": "الضمان"}}
+ ],
+ "verdicts": {
+  "treadwear": {"en": "{a} should last longer", "ur": "{a} زیادہ دیر چلے گا", "ur-roman": "{a} zyada dair chalega", "ar": "{a} يدوم أطول"},
+  "wet_grip": {"en": "{a} grips better on wet roads", "ur": "گیلی سڑک پر {a} کی گرفت بہتر ہے", "ur-roman": "geeli sarak par {a} ki grip behtar hai", "ar": "{a} أفضل تماسكاً على الطريق المبلل"},
+  "noise_db": {"en": "{a} is quieter", "ur": "{a} کم آواز کرتا ہے", "ur-roman": "{a} kam awaaz karta hai", "ar": "{a} أهدأ صوتاً"},
+  "warranty_km": {"en": "{a} has the longer warranty", "ur": "{a} کی وارنٹی زیادہ ہے", "ur-roman": "{a} ki warranty zyada hai", "ar": "{a} ضمانه أطول"}
+ },
+ "text": {
+  "greet_hint": {
+   "en": "Tell me your car (for example Corolla or Civic) or the size on your current tyre, and I'll check our stock.",
+   "ur": "اپنی گاڑی کا نام (جیسے کرولا یا سوک) یا اپنے موجودہ ٹائر پر لکھا سائز بتائیں، میں اسٹاک چیک کرتا ہوں۔",
+   "ur-roman": "Apni gaari ka naam (jaise Corolla ya Civic) ya purane tyre par likha size batayein, main stock check karta hoon.",
+   "ar": "أخبرني بنوع سيارتك (مثل كورولا أو سيفيك) أو مقاس إطارك الحالي، وسأتحقق من المخزون."},
+  "ask": {
+   "en": "Which car is it for, or what size is written on the side of your current tyre? It looks like 195/65R15.",
+   "ur": "یہ کس گاڑی کے لیے ہے؟ یا اپنے موجودہ ٹائر کی سائیڈ پر لکھا سائز بتائیں، جیسے 195/65R15۔",
+   "ur-roman": "Ye kis gaari ke liye hai? Ya purane tyre ki side par likha size batayein, jaise 195/65R15.",
+   "ar": "لأي سيارة تحتاج الإطار؟ أو ما المقاس المكتوب على جانب إطارك الحالي؟ يكون بهذا الشكل 195/65R15."},
+  "fitment": {
+   "en": "A {thing} usually takes {keys}. Please check the size printed on your current tyre to be sure.",
+   "ur": "{thing} میں عام طور پر {keys} سائز لگتا ہے۔ تسلی کے لیے اپنے موجودہ ٹائر پر لکھا سائز ضرور دیکھ لیں۔",
+   "ur-roman": "{thing} mein aam tor par {keys} size lagta hai. Tasalli ke liye purane tyre par likha size zaroor check kar lein.",
+   "ar": "سيارة {thing} تستخدم عادةً مقاس {keys}. يُرجى التأكد من المقاس المكتوب على إطارك الحالي."}
+ },
+ "chips": [
+  {"text": "I need tyres for my Corolla", "lang": "en"},
+  {"text": "میری سوک کے لیے سستے چائنہ ٹائر دکھائیں", "lang": "ur"},
+  {"text": "Kaunsa behtar hai?", "lang": "en"},
+  {"text": "Is it at the Highway Branch?", "lang": "en"},
+  {"text": "How much is it?", "lang": "en"}
+ ]
+}
