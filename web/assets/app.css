@@ -239,3 +239,6 @@ footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; justify-content: space
 }
 .tickets td:first-child, .tickets button { white-space: nowrap; }
 .reo span:last-child { white-space: nowrap; color: var(--line); font-size: .74rem; border: 1px solid rgb(255 199 44 / .4); border-radius: 999px; padding: 2px 8px; align-self: start; }
+.band p.intro a { color: var(--asphalt); font-weight: 600; }
+@media (max-width: 1100px) { .nav .btn-ghost[href="/erp"] { display: none; } }
+.nav nav a, .nav .btn { white-space: nowrap; }

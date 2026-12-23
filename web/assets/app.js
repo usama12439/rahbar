@@ -50,7 +50,7 @@ function addCards(cards) {
   cards.slice(0, 4).forEach((c) => {
     const card = el("div", "tcard");
     const title = el("b", "", `${c.brand} ${c.model}`);
-    if (c.price != null) title.appendChild(el("span", "price", `${c.currency} ${c.price}`));
+    if (c.price != null) title.appendChild(el("span", "price", `${c.currency} ${Number(c.price).toLocaleString("en-US")}`));
     card.appendChild(title);
     card.appendChild(el("div", "meta", [c.variant, c.tier, c.origin].filter(Boolean).join(" · ")));
     Object.entries(c.specs).slice(0, 3).forEach(([k, v]) => {
