@@ -41,9 +41,10 @@ class ERPConnector(Protocol):
 
 
 class TijarahOSDemo:
-    """TijarahOS demo database for one business."""
+    """A light demo connector for a business on another ERP: products, stock from vouchers, tasks."""
 
-    name = "TijarahOS (demo database)"
+    name = "Generic ERP connector (demo database)"
+    full = False
 
     def __init__(self, slug: str, path: Path | None = None):
         self.slug = slug
@@ -182,5 +183,13 @@ class TijarahOSDemo:
         return {"id": vid}
 
 
+FULL_ERP = {"al-majeed-tyres"}
+
+
 def connect(slug: str) -> ERPConnector:
+    """Al Majeed Tyres runs on the full TijarahOS ERP. Other businesses use the light demo connector,
+    to show that any ERP that implements `ERPConnector` works."""
+    if slug in FULL_ERP:
+        from .tijarah import TijarahERP
+        return TijarahERP(slug)
     return TijarahOSDemo(slug)
