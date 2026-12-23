@@ -198,3 +198,44 @@ footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; justify-content: space
   .chat header .engine { display: none; }
   .hero h1 { margin-top: 8px; }
 }
+
+/* ---------- business switch, ERP section, demand */
+.switch { display: flex; gap: 4px; padding: 10px 14px 0; }
+.switch button { flex: 1; border: 1px solid var(--hairline); background: #f6f7f8; color: var(--rubber); border-radius: 10px; padding: 8px 10px; font: 600 .8rem/1.2 var(--sans); cursor: pointer; text-align: left; }
+.switch button small { display: block; font-weight: 400; color: #8a939b; margin-top: 2px; }
+.switch button[aria-selected="true"] { background: var(--asphalt); color: #fff; border-color: var(--asphalt); }
+.switch button[aria-selected="true"] small { color: #b7bec5; }
+.tcard b { display: flex; justify-content: space-between; gap: 10px; }
+.tcard .price { font-weight: 600; color: var(--signal); white-space: nowrap; }
+
+.erp { background: var(--kerb); }
+.pipe { display: grid; grid-template-columns: 1fr 48px 1fr 48px 1fr; align-items: stretch; }
+.node { border: 1px solid var(--hairline); border-radius: 16px; padding: 22px 24px; background: var(--concrete); }
+.node b { display: block; font: 700 var(--step-1)/1.2 var(--display); font-stretch: 108%; }
+.node span { display: block; color: var(--rubber); font-size: .9rem; margin: 4px 0 12px; }
+.node ul { margin: 0; padding-left: 18px; font-size: .95rem; }
+.node li { margin-bottom: 4px; }
+.node-dark { background: var(--asphalt); color: #fff; border-color: var(--asphalt); }
+.node-dark span { color: #a7b0b8; }
+.link { display: grid; place-items: center; }
+.link i { display: block; width: 100%; height: 2px; background: var(--asphalt); position: relative; }
+.link i::after { content: ""; position: absolute; right: -1px; top: -5px; border: 6px solid transparent; border-left: 8px solid var(--asphalt); border-right: 0; }
+.bizrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 48px; border-top: 2px solid var(--asphalt); }
+.bizrow > div { padding: 20px 24px 0 0; }
+.bizrow small { color: var(--rubber); font-size: .8rem; }
+.bizrow b { display: block; font-size: var(--step-1); margin: 4px 0 6px; }
+.bizrow p { margin: 0; color: var(--rubber); font-size: .95rem; }
+.dash h4.gap { margin-top: 26px; }
+.erp-tag { display: block; margin: 18px 10px 0; color: #8e98a1; font-size: .75rem; }
+.reo { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 8px 0; border-bottom: 1px solid #333a42; font-size: .82rem; color: #d5dbe0; }
+.reo b { color: var(--line); font-weight: 600; }
+.pill.transfer { background: rgb(61 220 132 / .14); color: #6fe3a4; }
+@media (max-width: 980px) {
+  .pipe { grid-template-columns: 1fr; }
+  .link { height: 36px; }
+  .link i { width: 2px; height: 100%; }
+  .link i::after { right: -5px; top: auto; bottom: -1px; border: 6px solid transparent; border-top: 8px solid var(--asphalt); border-bottom: 0; }
+  .bizrow { grid-template-columns: 1fr; }
+}
+.tickets td:first-child, .tickets button { white-space: nowrap; }
+.reo span:last-child { white-space: nowrap; color: var(--line); font-size: .74rem; border: 1px solid rgb(255 199 44 / .4); border-radius: 999px; padding: 2px 8px; align-self: start; }
