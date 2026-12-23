@@ -1,0 +1,160 @@
+1
+00:00:04,700 --> 00:00:09,013
+Every day, shops across Pakistan and the Gulf answer the same questions.
+
+2
+00:00:09,013 --> 00:00:10,811
+Which tyre fits my car?
+
+3
+00:00:10,811 --> 00:00:12,197
+Is it in stock?
+
+4
+00:00:12,197 --> 00:00:13,584
+How much is it?
+
+5
+00:00:13,584 --> 00:00:16,409
+The answers already live in the shop's ERP.
+
+6
+00:00:16,409 --> 00:00:18,874
+But the ERP can't talk to customers,
+
+7
+00:00:18,874 --> 00:00:22,880
+and staff can't answer every message while they serve the counter.
+
+8
+00:00:24,230 --> 00:00:28,148
+Rahbar is an AI sales agent that connects to that ERP.
+
+9
+00:00:28,148 --> 00:00:32,541
+It reads products, fixed rates and live stock at every branch.
+
+10
+00:00:32,541 --> 00:00:36,875
+It answers customers in English, Urdu, Roman Urdu and Arabic.
+
+11
+00:00:36,875 --> 00:00:41,150
+And it writes tasks back into the ERP, so nothing gets lost.
+
+12
+00:00:42,500 --> 00:00:44,199
+This is the demo ERP.
+
+13
+00:00:44,199 --> 00:00:46,775
+The owner keeps fixed sale rates here.
+
+14
+00:00:46,775 --> 00:00:51,050
+Let's set this Nordvik tyre to twenty-two thousand five hundred rupees.
+
+15
+00:00:57,030 --> 00:01:00,016
+Now a customer asks for tyres for a Corolla.
+
+16
+00:01:00,016 --> 00:01:03,430
+Rahbar finds the right sizes, and checks live stock.
+
+17
+00:01:08,400 --> 00:01:12,990
+It compares tread life, wet grip, noise and warranty, straight from the ERP.
+
+18
+00:01:15,630 --> 00:01:19,046
+Head Office has none of this tyre, but City Branch has two.
+
+19
+00:01:19,046 --> 00:01:21,259
+So Rahbar creates a transfer task.
+
+20
+00:01:22,230 --> 00:01:23,575
+Ask the price,
+
+21
+00:01:23,575 --> 00:01:28,593
+and it quotes the ERP's fixed rate: the twenty-two thousand five hundred we just set.
+
+22
+00:01:28,593 --> 00:01:31,490
+Any figure that isn't in the ERP is blocked.
+
+23
+00:01:34,440 --> 00:01:38,110
+A size the shop doesn't stock becomes a reorder signal for the owner.
+
+24
+00:01:41,800 --> 00:01:45,300
+It replies in Urdu, with the same tools and the same rules.
+
+25
+00:01:50,270 --> 00:01:52,509
+And it works for any business.
+
+26
+00:01:52,509 --> 00:01:57,630
+Here, a phone accessories shop in Jeddah, answering in Arabic with prices in riyals.
+
+27
+00:02:01,009 --> 00:02:04,817
+Every task lands back in the ERP, where staff act on it.
+
+28
+00:02:04,817 --> 00:02:09,240
+And the owner sees exactly what customers wanted, but couldn't buy.
+
+29
+00:02:13,609 --> 00:02:15,843
+Rahbar is built to be trusted.
+
+30
+00:02:15,843 --> 00:02:18,076
+Prices come only from the ERP.
+
+31
+00:02:18,076 --> 00:02:20,894
+It never books or moves stock on its own.
+
+32
+00:02:20,894 --> 00:02:23,393
+Personal data is removed from logs.
+
+33
+00:02:23,393 --> 00:02:26,689
+And when it isn't sure, it hands over to a person.
+
+34
+00:02:28,040 --> 00:02:31,340
+Under the hood, it's one agent with eight tools,
+
+35
+00:02:31,340 --> 00:02:36,235
+running on Google Gemini or fully offline, with twenty-eight automated tests.
+
+36
+00:02:36,235 --> 00:02:40,030
+A new business needs only a profile and an ERP connector.
+
+37
+00:02:41,380 --> 00:02:43,405
+Instant answers for customers.
+
+38
+00:02:43,405 --> 00:02:45,044
+Fewer calls for staff.
+
+39
+00:02:45,044 --> 00:02:46,973
+Better decisions for owners.
+
+40
+00:02:46,973 --> 00:02:50,299
+Rahbar: your stock, answered in your customer's language.
+
