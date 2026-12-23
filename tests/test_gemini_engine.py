@@ -6,14 +6,13 @@ from google.genai import types
 
 from rahbar import business as bz
 from rahbar.agent import RahbarAgent
-from rahbar.erp import TijarahOSDemo
 
 
 @pytest.fixture(autouse=True)
-def fresh_erp(tmp_path, monkeypatch):
+def fresh_erp(tmp_path, monkeypatch, make_connect):
     monkeypatch.setattr("rahbar.tools.LOG_DIR", tmp_path)
     bz._LOADED.clear()
-    monkeypatch.setattr(bz, "connect", lambda slug: TijarahOSDemo(slug, tmp_path / f"{slug}.db"))
+    monkeypatch.setattr(bz, "connect", make_connect)
     yield
     bz._LOADED.clear()
 
@@ -52,7 +51,7 @@ def test_gemini_runs_tools_then_answers(monkeypatch):
 def test_gemini_invented_price_falls_back_to_rules(monkeypatch):
     a = make(monkeypatch, [final("That one costs Rs 15,000.")])
     r = a.chat("al-majeed-tyres", "g2", "how much is it?")
-    assert r.engine == "offline" and r.handoff
+    assert r.engine == "offline" and "15,000" not in r.text
 
 
 def test_gemini_may_quote_erp_prices_only(monkeypatch):

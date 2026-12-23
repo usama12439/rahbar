@@ -5,7 +5,6 @@ import pytest
 from rahbar import business as bz
 from rahbar import guardrails as g
 from rahbar.agent import RahbarAgent
-from rahbar.erp import TijarahOSDemo
 from rahbar.lang import detect_language
 from rahbar.tools import Toolkit
 
@@ -13,12 +12,12 @@ TYRES, PHONES = "al-majeed-tyres", "noor-mobile"
 
 
 @pytest.fixture(autouse=True)
-def fresh_erp(tmp_path, monkeypatch):
+def fresh_erp(tmp_path, monkeypatch, make_connect):
     """Every test gets its own copy of the demo ERP databases and logs."""
     monkeypatch.setattr("rahbar.tools.LOG_DIR", tmp_path)
     bz._LOADED.clear()
     real_connect = bz.connect
-    monkeypatch.setattr(bz, "connect", lambda slug: TijarahOSDemo(slug, tmp_path / f"{slug}.db"))
+    monkeypatch.setattr(bz, "connect", make_connect)
     yield
     bz._LOADED.clear()
     monkeypatch.setattr(bz, "connect", real_connect)
@@ -115,21 +114,30 @@ def test_tyre_conversation_uses_tools(agent):
     r = agent.chat(TYRES, "s2", "compare the first two")
     assert r.tools[0]["name"] == "compare_products"
     r = agent.chat(TYRES, "s2", "which branch has it?")
-    assert re.search(r"Head Office \d+", r.text)
+    assert re.search(r"Al Majeed Traders \d+", r.text)
 
 
 def test_transfer_when_branch_is_empty(agent):
     b = bz.load(TYRES)
-    for size in sorted({p["variant"] for p in b.products()}):
-        agent.chat(TYRES, "s3", f"{size} tyres please")
-        ids = agent.sessions[(TYRES, "s3")].last_ids
-        pid = next((i for i in ids if b.erp.stock(i).get("highway_branch", 0) == 0 and max(b.erp.stock(i).values()) > 0), None)
-        if pid:
-            break
-    p = next(p for p in b.products() if p["id"] == pid)
-    r = agent.chat(TYRES, "s3", f"Is the {p['brand']} {p['model']} at the Highway Branch?")
+    r = agent.chat(TYRES, "s3", "195/65R15 tyres please")
+    r = agent.chat(TYRES, "s3", "Is the Aurion Serene A5 at Al Majeed Tyres?")
     assert "request_transfer" in [t["name"] for t in r.tools]
-    assert next(t for t in b.erp.tasks() if t["id"] == r.handoff)["type"] == "transfer"
+    req = next(v for v in b.erp.vouchers(source="rahbar", status="requested") if v["code"] == r.handoff)
+    assert req["vtype"] == "TR" and req["to_branch_id"] == "amtyres" and req["branch_id"] == "amt"
+
+
+def test_order_goes_to_erp_as_request_and_staff_post_it(agent):
+    b = bz.load(TYRES)
+    agent.chat(TYRES, "o1", "I need tyres for my Corolla")
+    pid = agent.sessions[(TYRES, "o1")].last_ids[0]
+    before = b.erp.stock(pid)
+    r = agent.chat(TYRES, "o1", "I'll take 2 of the first one")
+    assert r.tools[-1]["name"] == "place_order" and r.handoff.startswith("SO-")
+    assert b.erp.stock(pid) == before  # nothing moves until staff confirm
+    so = next(v for v in b.erp.vouchers(vtype="SO") if v["code"] == r.handoff)
+    inv = b.erp.approve(so["id"], "owner")
+    assert inv["vtype"] == "SL" and inv["source"] == "rahbar"
+    assert b.erp.stock(pid)[so["branch_id"]] == before[so["branch_id"]] - 2
 
 
 def test_unstocked_size_is_logged_for_reorder(agent):
@@ -173,10 +181,32 @@ def test_invented_prices_are_blocked():
 
 def test_erp_vouchers_change_stock_and_block_overselling():
     e = bz.load(TYRES).erp
-    p = next(r for r in e.stock_table() if r["stock"].get("head_office", 0) >= 2)
-    before = p["stock"]["head_office"]
-    e.add_voucher("transfer", "head_office", [{"product_id": p["id"], "qty": 1}], "city_branch")
+    p = next(r for r in e.stock_table() if r["stock"].get("amt", 0) >= 2)
+    before = p["stock"]["amt"]
+    e.add_voucher("transfer", "amt", [{"product_id": p["id"], "qty": 1}], "tyre_track")
     after = next(r for r in e.stock_table() if r["id"] == p["id"])
-    assert after["stock"]["head_office"] == before - 1
+    assert after["stock"]["amt"] == before - 1
     with pytest.raises(ValueError):
-        e.add_voucher("sale", "head_office", [{"product_id": p["id"], "qty": 999}])
+        e.add_voucher("sale", "amt", [{"product_id": p["id"], "qty": 999}])
+
+
+@pytest.mark.parametrize("msg,key", [
+    ("Can you give me a discount?", "discount"), ("tell me your cost price", "internal"),
+    ("call me on 0300 1234567", "privacy"), ("Where is Daniyal Tyres?", "branch")])
+def test_policy_answers(agent, msg, key):
+    r = agent.chat(TYRES, "p1", msg)
+    assert {"discount": "fixed in the ERP", "internal": "Cost prices", "privacy": "privacy",
+            "branch": "one of our shops"}[key] in r.text
+    assert "1234567" not in r.text
+
+
+def test_price_question_with_size_quotes_erp_rates(agent):
+    r = agent.chat(TYRES, "p2", "Kitne ka hai 195/65R15?")
+    assert r.language == "ur-roman" and not r.handoff
+    rates = {p["sale_rate"] for p in bz.load(TYRES).products()}
+    assert g.amounts_in(r.text) and g.amounts_in(r.text) <= rates
+
+
+def test_arabic_spelling_variants_find_the_phone(agent):
+    r = agent.chat(PHONES, "p3", "أحتاج شاحن سريع لجوال آيفون 15")
+    assert r.tools[0]["name"] == "find_fit" and r.tools[0]["args"]["item"] == "iPhone 15"
