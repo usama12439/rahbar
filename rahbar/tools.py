@@ -1,162 +1,157 @@
-"""The agent's tools. Each one reads the shop's own data and returns plain dicts.
-
-The language model can only answer from what these tools return, which keeps
-answers grounded in the shop's real stock instead of the model's memory.
-"""
+"""The agent's tools. Every answer Rahbar gives comes from what these return,
+and every fact they return comes from the business's ERP."""
 from __future__ import annotations
 
 import json
 import re
 import threading
 import time
-import uuid
 from pathlib import Path
 
+from .business import Business
 from .guardrails import redact
 
-DATA = Path(__file__).parent / "data"
 LOG_DIR = Path(__file__).resolve().parents[1] / "var"
-
-_CATALOGUE = json.loads((DATA / "catalogue.json").read_text())["tyres"]
-_VEHICLES = json.loads((DATA / "vehicles.json").read_text())["vehicles"]
-SHOP = json.loads((DATA / "shop.json").read_text())
-_BY_ID = {t["id"]: t for t in _CATALOGUE}
 _lock = threading.Lock()
-
-SIZE_RE = re.compile(r"(\d{3})\s*/\s*(\d{2})\s*[- ]?\s*Z?R\s*(\d{2})", re.IGNORECASE)
 TIER_ORDER = {"premium": 0, "mid": 1, "value": 2}
+GRADE = {"A": 5, "B": 4, "C": 3, "D": 2, "E": 1}
 
 
-def normalise_size(text: str) -> str | None:
-    m = SIZE_RE.search(text or "")
-    return f"{m.group(1)}/{m.group(2)}R{m.group(3)}" if m else None
+class Toolkit:
+    """The tools for one business and one conversation."""
+
+    def __init__(self, biz: Business, session: str = "", language: str = "en"):
+        self.biz, self.session, self.language = biz, session, language
+
+    # ---------------------------------------------------------- helpers
+    def _public(self, p: dict) -> dict:
+        out = {k: p[k] for k in ("id", "brand", "model", "category", "variant", "tier", "origin", "use", "in_stock_total")}
+        out["specs"] = {m["key"]: p["attrs"][m["key"]] for m in self.biz.profile["metrics"] if m["key"] in p["attrs"]}
+        if self.biz.policies["share_prices"] and p["sale_rate"] is not None:
+            out["price"] = p["sale_rate"]
+            out["currency"] = self.biz.profile["currency"]
+        return out
+
+    def _product(self, pid: str) -> dict | None:
+        return next((p for p in self.biz.products() if p["id"] == pid), None)
+
+    # ---------------------------------------------------------- tools
+    def find_fit(self, item: str) -> dict:
+        """Find what fits a customer's vehicle or device, e.g. 'Corolla' (tyre sizes) or 'iPhone 15' (compatible accessories)."""
+        q = (item or "").lower()
+        best = None
+        for f in self.biz.fitment:
+            for name in [f["name"].lower(), *f["aliases"]]:
+                if name and re.search(rf"(?<!\w){re.escape(name.lower())}(?!\w)", q):
+                    if best is None or len(name) > best[1]:
+                        best = (f, len(name))
+        if not best:
+            return {"found": False, "note": "Not in the compatibility table. Ask the customer for more detail."}
+        return {"found": True, "name": best[0]["name"], "keys": best[0]["keys"]}
+
+    def search_products(self, key: str = "", category: str = "", tier: str = "", origin: str = "",
+                        use: str = "", limit: int = 4) -> dict:
+        """Search the ERP catalogue. key: a size or compatibility key from find_fit. category: product type.
+        tier: premium, mid or value. origin: country. use: e.g. highway or all-terrain. Returns stock totals."""
+        keys = [k for k in re.split(r"[,\s]+", key or "") if k]
+        norm = [self.biz.find_key(k) or k for k in keys]
+        rows = self.biz.products()
+        if norm:
+            rows = [p for p in rows if "any" in p["keys"] or set(norm) & set(p["keys"])]
+        if category:
+            rows = [p for p in rows if p["category"] == category]
+        for field, val in (("tier", tier), ("origin", origin), ("use", use)):
+            if val:
+                narrowed = [p for p in rows if str(p[field]).lower() == val.lower()]
+                rows = narrowed or rows
+        stocked = [p for p in rows if p["in_stock_total"] > 0]
+        rows_out = stocked or rows
+        first = self.biz.profile["metrics"][0]["key"]
+        rows_out.sort(key=lambda p: (TIER_ORDER.get(p["tier"], 3), -float(p["attrs"].get(first, 0) or 0)))
+        self.biz.erp.log_demand(self.session, (norm[0] if norm else ""), category, len(rows), bool(stocked))
+        return {"key": norm[0] if norm else "", "category": category, "count": len(rows),
+                "in_stock": bool(stocked), "products": [self._public(p) for p in rows_out[:limit]]}
+
+    def compare_products(self, product_ids: list[str]) -> dict:
+        """Compare two or three products on the specs this business cares about."""
+        rows = [p for p in (self._product(i) for i in product_ids[:3]) if p]
+        if len(rows) < 2:
+            return {"error": "Need at least two valid product ids."}
+        winners = {}
+        for m in self.biz.profile["metrics"]:
+            vals = [(p, p["attrs"].get(m["key"])) for p in rows if m["key"] in p["attrs"]]
+            if len(vals) < 2:
+                continue
+            score = (lambda v: GRADE[v]) if m["better"] == "grade" else (lambda v: -v) if m["better"] == "low" else (lambda v: v)
+            ranked = sorted(vals, key=lambda pv: score(pv[1]), reverse=True)
+            if score(ranked[0][1]) != score(ranked[1][1]):
+                winners[m["key"]] = ranked[0][0]["id"]
+        return {"products": [self._public(p) for p in rows], "winners": winners}
+
+    def check_stock(self, product_id: str) -> dict:
+        """Live stock per branch from the ERP, calculated from purchase, transfer and sale vouchers."""
+        p = self._product(product_id)
+        if not p:
+            return {"error": f"Unknown product {product_id}"}
+        s = self.biz.erp.stock(product_id)
+        return {"id": p["id"], "name": f'{p["brand"]} {p["model"]}', "variant": p["variant"],
+                "branches": s, "total": sum(s.values())}
+
+    def request_transfer(self, product_id: str, to_branch: str, quantity: int = 1) -> dict:
+        """Ask staff to move stock to the branch the customer wants, as a task in the ERP."""
+        p, s = self._product(product_id), self.biz.erp.stock(product_id)
+        if not p or to_branch not in s:
+            return {"error": "Unknown product or branch."}
+        source = max(s, key=s.get)
+        if s[source] < quantity:
+            return {"error": "No branch has enough stock."}
+        task = self.biz.erp.create_task(
+            "transfer", f'Transfer {quantity} x {p["brand"]} {p["model"]} {p["variant"]}'.strip(),
+            f"From {source} to {to_branch}, requested by a customer through Rahbar.", self.language)
+        return {"task": task["id"], "from": source, "to": to_branch, "available_at_source": s[source]}
+
+    def get_prices(self, product_ids: list[str]) -> dict:
+        """Today's prices from the ERP, only if this business allows Rahbar to share them."""
+        if not self.biz.policies["share_prices"]:
+            return {"shared": False, "reason": self.biz.policies["price_reason"]}
+        out = []
+        for i in product_ids[:4]:
+            p = self._product(i)
+            if p and p["sale_rate"] is not None:
+                out.append({"id": i, "name": f'{p["brand"]} {p["model"]}', "price": p["sale_rate"],
+                            "currency": self.biz.profile["currency"]})
+        return {"shared": True, "prices": out}
+
+    def business_info(self) -> dict:
+        """Opening hours, branches and the shop's policies."""
+        return {"name": self.biz.name(), "industry": self.biz.profile["industry"]["en"],
+                "hours": self.biz.profile["hours"]["en"], "branches": [b["name_en"] for b in self.biz.erp.branches()],
+                "policies": self.biz.policies}
+
+    def handoff_to_staff(self, reason: str, summary: str) -> dict:
+        """Pass the conversation to a person, as a task in the ERP. Use for bookings, complaints,
+        prices the shop doesn't share, or whenever you are not sure."""
+        task = self.biz.erp.create_task("handoff", reason, redact(summary), self.language)
+        return {"task": task["id"], "status": "Staff will reply during opening hours."}
+
+    def as_functions(self) -> dict:
+        return {n: getattr(self, n) for n in ("find_fit", "search_products", "compare_products", "check_stock",
+                                              "request_transfer", "get_prices", "business_info", "handoff_to_staff")}
 
 
-def _public(t: dict) -> dict:
-    """What the customer may see about a tyre (never a price)."""
-    return {k: t[k] for k in (
-        "id", "brand", "model", "size", "tier", "origin", "use", "load_index",
-        "speed_rating", "treadwear", "wet_grip", "noise_db", "warranty_km")} | {
-        "in_stock_total": sum(t["stock"].values())}
+# ---------------------------------------------------------- conversation log
 
-
-# ---------------------------------------------------------------- tools
-
-def find_vehicle_size(vehicle: str) -> dict:
-    """Find the usual tyre sizes for a car model, e.g. 'Corolla' or 'Honda City'."""
-    q = (vehicle or "").lower().strip()
-    best = None
-    for v in _VEHICLES:
-        names = [v["model"].lower(), f'{v["make"]} {v["model"]}'.lower(), *v["aliases"]]
-        for name in names:
-            if name and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", q):
-                if best is None or len(name) > best[1]:
-                    best = (v, len(name))
-    if not best:
-        return {"found": False, "vehicle": vehicle,
-                "note": "Vehicle not in the fitment table. Ask the customer for the size printed on the tyre sidewall."}
-    v = best[0]
-    return {"found": True, "vehicle": f'{v["make"]} {v["model"]}', "sizes": v["sizes"],
-            "note": "Sizes vary by year and trim. Ask the customer to confirm the size on the current tyre."}
-
-
-def search_tyres(size: str, use: str | None = None, tier: str | None = None,
-                 origin: str | None = None, in_stock_only: bool = True, limit: int = 4) -> dict:
-    """Search the shop's catalogue by tyre size, with optional use (comfort, economy,
-    highway, performance, all-terrain), tier (premium, mid, value) and origin country."""
-    norm = normalise_size(size) or size
-    rows = [t for t in _CATALOGUE if t["size"] == norm]
-    if use:
-        rows = [t for t in rows if t["use"] == use.lower()] or rows
-    if tier:
-        rows = [t for t in rows if t["tier"] == tier.lower()] or rows
-    if origin:
-        rows = [t for t in rows if t["origin"].lower() == origin.lower()] or rows
-    if in_stock_only:
-        stocked = [t for t in rows if sum(t["stock"].values()) > 0]
-        rows = stocked or rows
-    rows.sort(key=lambda t: (TIER_ORDER[t["tier"]], -t["treadwear"]))
-    return {"size": norm, "count": len(rows), "tyres": [_public(t) for t in rows[:limit]]}
-
-
-def compare_tyres(tyre_ids: list[str]) -> dict:
-    """Compare two or three tyres side by side on wear, wet grip, noise and warranty."""
-    rows = [_BY_ID[i] for i in tyre_ids if i in _BY_ID][:3]
-    if len(rows) < 2:
-        return {"error": "Need at least two valid tyre ids to compare."}
-    grip_rank = {"A": 5, "B": 4, "C": 3, "D": 2, "E": 1}
-    winners = {
-        "longest_life": max(rows, key=lambda t: t["treadwear"])["id"],
-        "best_wet_grip": max(rows, key=lambda t: grip_rank[t["wet_grip"]])["id"],
-        "quietest": min(rows, key=lambda t: t["noise_db"])["id"],
-        "longest_warranty": max(rows, key=lambda t: t["warranty_km"])["id"],
-    }
-    return {"tyres": [_public(t) for t in rows], "winners": winners}
-
-
-def check_stock(tyre_id: str) -> dict:
-    """Check how many of a tyre each branch has right now."""
-    t = _BY_ID.get(tyre_id)
-    if not t:
-        return {"error": f"Unknown tyre id {tyre_id}"}
-    return {"id": t["id"], "name": f'{t["brand"]} {t["model"]} {t["size"]}',
-            "branches": {SHOP["branches"][b]["name"]: n for b, n in t["stock"].items()},
-            "total": sum(t["stock"].values())}
-
-
-def shop_info() -> dict:
-    """Opening hours, branches and the shop's policies on prices and bookings."""
-    return {"name": SHOP["name"], "hours": SHOP["hours"], "phone": SHOP["phone"],
-            "branches": [b["name"] for b in SHOP["branches"].values()],
-            "policies": SHOP["policies"]}
-
-
-def handoff_to_staff(reason: str, summary: str, language: str = "en") -> dict:
-    """Pass the conversation to a person at the shop. Use for prices, bookings,
-    complaints, anything unsafe, or when you are not sure."""
-    ticket = {
-        "id": "H-" + uuid.uuid4().hex[:6].upper(),
-        "time": time.strftime("%Y-%m-%d %H:%M"),
-        "reason": reason,
-        "summary": redact(summary)[:500],
-        "language": language,
-        "status": "open",
-    }
-    _append("handoffs.jsonl", ticket)
-    return {"ticket": ticket["id"], "status": "Staff will reply during opening hours."}
-
-
-# ---------------------------------------------------------------- logging
-
-def log_turn(session: str, language: str, user: str, reply: str, tools: list[str], handoff: bool) -> None:
-    _append("conversations.jsonl", {
-        "time": time.strftime("%Y-%m-%d %H:%M"), "session": session[:8], "language": language,
-        "user": redact(user)[:300], "reply_chars": len(reply), "tools": tools, "handoff": handoff,
-    })
-
-
-def _append(name: str, row: dict) -> None:
+def log_turn(biz: str, session: str, language: str, user: str, reply: str, tools: list[str], handoff: bool) -> None:
     LOG_DIR.mkdir(exist_ok=True)
-    with _lock, open(LOG_DIR / name, "a", encoding="utf-8") as f:
+    row = {"time": time.strftime("%Y-%m-%d %H:%M"), "business": biz, "session": session[:8], "language": language,
+           "user": redact(user)[:300], "tools": tools, "handoff": handoff}
+    with _lock, open(LOG_DIR / "conversations.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
-def read_log(name: str) -> list[dict]:
-    p = LOG_DIR / name
+def read_log(biz: str) -> list[dict]:
+    p = LOG_DIR / "conversations.jsonl"
     if not p.exists():
         return []
-    return [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
-
-
-def get_tyre(tyre_id: str) -> dict | None:
-    return _BY_ID.get(tyre_id)
-
-
-TOOLS = {
-    "find_vehicle_size": find_vehicle_size,
-    "search_tyres": search_tyres,
-    "compare_tyres": compare_tyres,
-    "check_stock": check_stock,
-    "shop_info": shop_info,
-    "handoff_to_staff": handoff_to_staff,
-}
+    rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return [r for r in rows if r.get("business") == biz]

@@ -25,9 +25,9 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 CNIC = re.compile(r"\b\d{5}-\d{7}-\d\b")
 PLATE = re.compile(r"\b[A-Z]{2,4}[- ]?\d{2,4}\b")
 
-# Money amounts the model must never invent in a reply.
+# Money amounts in a reply, e.g. "Rs 18,000", "SAR 79", "79 riyals".
 MONEY_IN_REPLY = re.compile(
-    r"(rs\.?|pkr|sar|riyal|روپے|ريال)\s?\d|\d[\d,]*\s?(rs|pkr|sar|riyals?|روپے|ريال)",
+    r"(?:rs\.?|pkr|sar|riyals?|روپے|ريال|ر\.س)\s?(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s?(?:rs|pkr|sar|riyals?|روپے|ريال)",
     re.IGNORECASE,
 )
 
@@ -53,6 +53,11 @@ def redact(text: str) -> str:
     return text
 
 
-def reply_is_safe(reply: str) -> bool:
-    """Block any model reply that quotes a price."""
-    return not MONEY_IN_REPLY.search(reply)
+def amounts_in(text: str) -> set[float]:
+    return {float((m.group(1) or m.group(2)).replace(",", "")) for m in MONEY_IN_REPLY.finditer(text)}
+
+
+def reply_is_safe(reply: str, allowed_prices: set[float] | frozenset = frozenset()) -> bool:
+    """A reply may only mention prices that the ERP returned in this turn, and only
+    for businesses that share prices. Anything else is treated as invented."""
+    return amounts_in(reply) <= set(allowed_prices)
