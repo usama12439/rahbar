@@ -1,0 +1,20 @@
+{
+ "_notice": "Demo shop profile. Branch names, hours and phone number are placeholders.",
+ "name": "Al Majeed Tyres",
+ "name_ur": "المجید ٹائرز",
+ "name_ar": "المجيد للإطارات",
+ "branches": {
+  "head_office": {"name": "Head Office", "name_ur": "ہیڈ آفس", "name_ar": "المكتب الرئيسي"},
+  "city_branch": {"name": "City Branch", "name_ur": "سٹی برانچ", "name_ar": "فرع المدينة"},
+  "highway_branch": {"name": "Highway Branch", "name_ur": "ہائی وے برانچ", "name_ar": "فرع الطريق السريع"}
+ },
+ "hours": "Saturday to Thursday, 10:00 to 21:00",
+ "hours_ur": "ہفتہ سے جمعرات، صبح 10 بجے سے رات 9 بجے تک",
+ "hours_ar": "من السبت إلى الخميس، من 10 صباحاً حتى 9 مساءً",
+ "phone": "+92 300 0000000",
+ "policies": {
+  "share_prices": false,
+  "take_bookings": false,
+  "reason": "Prices change daily with stock and exchange rates, so staff confirm them in person."
+ }
+}

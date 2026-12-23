@@ -1,0 +1,19 @@
+{
+ "_notice": "Illustrative fitment table for the demo. Sizes vary by year and trim; the agent always asks the customer to confirm the size printed on their current tyre.",
+ "vehicles": [
+  {"make": "Suzuki", "model": "Alto", "aliases": ["alto", "آلٹو", "ألتو"], "sizes": ["145/80R13"]},
+  {"make": "Suzuki", "model": "Wagon R", "aliases": ["wagon r", "wagonr", "ویگن آر"], "sizes": ["155/65R13"]},
+  {"make": "Suzuki", "model": "Cultus", "aliases": ["cultus", "کلٹس"], "sizes": ["165/65R14"]},
+  {"make": "Suzuki", "model": "Swift", "aliases": ["swift", "سوئفٹ", "سويفت"], "sizes": ["175/65R14", "185/55R16"]},
+  {"make": "Toyota", "model": "Yaris", "aliases": ["yaris", "یارس", "يارس"], "sizes": ["185/65R15", "185/55R16"]},
+  {"make": "Toyota", "model": "Corolla", "aliases": ["corolla", "کرولا", "كورولا"], "sizes": ["195/65R15", "205/55R16"]},
+  {"make": "Honda", "model": "City", "aliases": ["city", "honda city", "سٹی", "سيتي"], "sizes": ["185/65R15", "185/55R16"]},
+  {"make": "Honda", "model": "Civic", "aliases": ["civic", "سوک", "سيفيك"], "sizes": ["205/55R16", "215/55R17"]},
+  {"make": "Hyundai", "model": "Elantra", "aliases": ["elantra", "ایلانٹرا", "النترا"], "sizes": ["205/55R16", "225/45R17"]},
+  {"make": "Nissan", "model": "Sunny", "aliases": ["sunny", "سنی", "صني"], "sizes": ["185/65R15"]},
+  {"make": "Toyota", "model": "Camry", "aliases": ["camry", "کیمری", "كامري"], "sizes": ["215/55R17"]},
+  {"make": "Kia", "model": "Sportage", "aliases": ["sportage", "سپورٹیج", "سبورتاج"], "sizes": ["225/60R17"]},
+  {"make": "Toyota", "model": "Hilux", "aliases": ["hilux", "ہائلکس", "هايلكس"], "sizes": ["265/65R17"]},
+  {"make": "Toyota", "model": "Land Cruiser Prado", "aliases": ["prado", "پراڈو", "برادو"], "sizes": ["265/65R17"]}
+ ]
+}
