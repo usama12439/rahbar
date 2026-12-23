@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rahbar · AI sales assistant for tyre shops</title>
-<meta name="description" content="Rahbar answers tyre questions in English, Urdu and Arabic from your real stock, and hands prices and bookings to your staff.">
+<title>Rahbar · AI sales agent connected to your ERP</title>
+<meta name="description" content="Rahbar reads live stock from your ERP and answers customers in English, Urdu, Roman Urdu and Arabic, for any retail business.">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/app.css">
@@ -18,6 +18,7 @@
       Rahbar
     </a>
     <nav aria-label="Main">
+      <a href="#erp">ERP connection</a>
       <a href="#how">How it works</a>
       <a href="#languages">Languages</a>
       <a href="#rules">Safeguards</a>
@@ -33,10 +34,10 @@
   <section class="hero" id="try">
     <div class="wrap">
       <div>
-        <h1>Every tyre question answered, in your customer's language.</h1>
-        <p class="lede">Rahbar is an AI sales assistant for tyre shops. It finds the right size for the car, compares tyres from the stock you actually have, and passes prices and bookings to your staff.</p>
+        <h1>Your stock, answered in your customer's language.</h1>
+        <p class="lede">Rahbar is an AI sales agent that connects to your ERP. It finds what fits the customer, compares products, checks live stock at every branch, and turns everything it can't answer into a task for your staff.</p>
         <div class="ctas">
-          <a class="btn btn-dark" href="#chat-input" id="cta-try">Ask it about a car</a>
+          <a class="btn btn-dark" href="#chat-input" id="cta-try">Try it as a customer</a>
           <a class="btn btn-ghost" href="#owner">See the owner dashboard</a>
         </div>
 
@@ -45,9 +46,10 @@
       <div class="chat" role="region" aria-label="Chat with Rahbar">
         <header>
           <span class="avatar"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="#20252b" stroke-width="5"/><circle cx="16" cy="16" r="3" fill="#20252b"/></svg></span>
-          <div><strong>Al Majeed Tyres</strong><small><span class="dot"></span>Rahbar replies instantly</small></div>
+          <div><strong id="biz-name">Al Majeed Tyres</strong><small><span class="dot"></span><span id="biz-line">Connected to TijarahOS</span></small></div>
           <span class="engine" id="engine">…</span>
         </header>
+        <div class="switch" role="tablist" aria-label="Demo business" id="switch"></div>
         <div class="log" id="log" aria-live="polite"></div>
         <div class="chips" id="chips"></div>
         <form class="composer" id="composer">
@@ -69,7 +71,7 @@
       <text font-size="40"><textPath href="#arc" startOffset="57%">TUBELESS</textPath></text>
     </svg>
     <div class="wrap decode-wrap">
-      <p class="decode-title">Most customers don't know their tyre size. Rahbar reads it for them.</p>
+      <p class="decode-title">Every business teaches Rahbar how its customers ask. A tyre shop's customers rarely know their size, so Rahbar reads it for them.</p>
       <div class="decode">
         <span class="part">195</span><span class="part">65</span><span class="part">R15</span>
         <span class="meaning">Width in millimetres</span><span class="meaning">Sidewall height as a % of the width</span><span class="meaning">Radial build, fits a 15-inch wheel</span>
@@ -77,15 +79,37 @@
     </div>
   </section>
 
+  <section class="band erp" id="erp">
+    <div class="wrap">
+      <h2>Connected to the system you already run</h2>
+      <p class="intro">Rahbar doesn't keep its own product list. It reads your ERP, so the moment stock is bought, transferred or sold, its answers change too.</p>
+      <div class="pipe">
+        <div class="node"><b>Your ERP</b><span>TijarahOS, or any ERP through a connector</span>
+          <ul><li>Products and specs</li><li>Stock per branch, from purchase, transfer and sale vouchers</li><li>Sale prices, if you allow it</li></ul></div>
+        <div class="link" aria-hidden="true"><i></i></div>
+        <div class="node node-dark"><b>Rahbar</b><span>Agent with eight tools</span>
+          <ul><li>Find what fits</li><li>Search and compare</li><li>Check stock and request transfers</li><li>Hand over to staff</li></ul></div>
+        <div class="link" aria-hidden="true"><i></i></div>
+        <div class="node"><b>Back into your ERP</b><span>Nothing is lost</span>
+          <ul><li>Tasks for staff</li><li>Transfer requests between branches</li><li>Demand for items you don't stock</li></ul></div>
+      </div>
+      <div class="bizrow">
+        <div><small>Demo business 1</small><b>Al Majeed Tyres, Lahore</b><p>Tyres in four languages. Prices stay with staff because sale rates aren't fixed in the ERP.</p></div>
+        <div><small>Demo business 2</small><b>Noor Mobile, Jeddah</b><p>Phone accessories in Arabic and English. Shelf prices come straight from the ERP.</p></div>
+        <div><small>Your business</small><b>Add a profile, connect your ERP</b><p>Same agent, same safeguards. Only the profile and the connector change.</p></div>
+      </div>
+    </div>
+  </section>
+
   <section class="band" id="how">
     <div class="wrap">
       <h2>What happens when a customer asks</h2>
-      <p class="intro">Rahbar is an agent, not a script. It decides which of the shop's tools to use, and every fact in its answer comes from those tools.</p>
+      <p class="intro">Rahbar is an agent, not a script. It decides which tools to use, and every fact in its answer comes from the business's ERP.</p>
       <ol class="flow">
         <li><span class="n">1</span><h3>Understands the request</h3><p>Reads English, Urdu, Roman Urdu or Arabic and works out the car, the size and what matters to the customer.</p></li>
-        <li><span class="n">2</span><h3>Checks fitment</h3><p>Looks up the usual sizes for the car, and asks the customer to confirm the size on their current tyre.</p></li>
-        <li><span class="n">3</span><h3>Searches real stock</h3><p>Finds matching tyres, compares wear, wet grip, noise and warranty, and checks which branch has them.</p></li>
-        <li><span class="n">4</span><h3>Hands over when it should</h3><p>Prices, bookings and anything uncertain go to staff as a ticket, so the agent never guesses.</p></li>
+        <li><span class="n">2</span><h3>Finds what fits</h3><p>Matches the car or phone to the right sizes or compatible products, and asks the customer to confirm.</p></li>
+        <li><span class="n">3</span><h3>Reads the ERP</h3><p>Searches the live catalogue, compares products, and checks stock at every branch, calculated from the ERP's vouchers.</p></li>
+        <li><span class="n">4</span><h3>Creates tasks in the ERP</h3><p>Branch transfers, price requests, bookings and anything uncertain become tasks for staff, so the agent never guesses.</p></li>
       </ol>
     </div>
   </section>
@@ -93,7 +117,7 @@
   <section class="band langs" id="languages">
     <div class="wrap">
       <h2>One question, four ways to ask it</h2>
-      <p class="intro">Customers in Pakistan and the Gulf mix languages and scripts. Rahbar replies in whichever one they used.</p>
+      <p class="intro">Customers in Pakistan and the Gulf mix languages and scripts. Rahbar replies in whichever one they used, for every business.</p>
       <div class="langgrid">
         <div><small>English</small><q lang="en">Which tyre is better for my Corolla?</q></div>
         <div><small>Urdu</small><q lang="ur" dir="rtl">میری کرولا کے لیے کون سا ٹائر بہتر ہے؟</q></div>
@@ -110,9 +134,9 @@
         <p class="intro">These rules are enforced in code, outside the language model, so they hold even if the model gets something wrong.</p>
       </div>
       <dl>
-        <dt>Never quotes a price</dt><dd>Prices move daily. Price questions become a ticket for staff, and any model reply containing an amount is blocked.</dd>
-        <dt>Never books or holds stock</dt><dd>Bookings stay with people who can see the workshop schedule.</dd>
-        <dt>Only answers from shop data</dt><dd>Tyres, sizes and stock levels come from the catalogue tools, never from the model's memory.</dd>
+        <dt>Prices follow the owner's rule</dt><dd>Each business decides whether Rahbar may quote prices. If it may, only the exact figure in the ERP can appear; any other amount is blocked. If not, price questions become a task for staff.</dd>
+        <dt>Never books or holds stock</dt><dd>Bookings stay with people. Rahbar can only ask staff for a branch transfer, as a task they approve.</dd>
+        <dt>Only answers from the ERP</dt><dd>Products, specs, stock and prices come from the business's own system, never from the model's memory.</dd>
         <dt>Keeps personal data out of logs</dt><dd>Phone numbers, ID numbers and number plates are removed before anything is stored.</dd>
         <dt>Says when it isn't sure</dt><dd>Questions it can't answer reliably go to staff instead of getting a confident guess.</dd>
       </dl>
@@ -121,26 +145,28 @@
 
   <section class="band owner" id="owner">
     <div class="wrap">
-      <h2>The owner sees every conversation</h2>
-      <p class="intro">Live numbers from this demo. Chat above and watch them change.</p>
+      <h2>The owner sees what customers want</h2>
+      <p class="intro">Live from this demo's ERP. Chat above and watch the tasks and demand change.</p>
       <div class="dash">
         <aside>
-          <b>Al Majeed Tyres</b>
+          <b id="dash-biz">Al Majeed Tyres</b>
           <span class="on">Overview</span>
-          <span>Handoffs</span>
-          <span>Catalogue</span>
+          <span>Tasks</span>
+          <span>Demand</span>
           <span>Settings</span>
+          <small class="erp-tag">Data from TijarahOS</small>
         </aside>
         <main>
           <div class="kpis">
             <div><small>Conversations</small><span id="k-conv">0</span></div>
             <div><small>Messages</small><span id="k-msg">0</span></div>
             <div><small>Answered by Rahbar</small><span id="k-auto">0%</span></div>
-            <div><small>Open handoffs</small><span id="k-open">0</span></div>
+            <div><small>Open tasks in ERP</small><span id="k-open">0</span></div>
           </div>
           <div class="cols">
-            <div><h4>Languages customers used</h4><div id="langbars"></div></div>
-            <div><h4>Handoffs to staff</h4><div id="tickets"></div></div>
+            <div><h4>Languages customers used</h4><div id="langbars"></div>
+              <h4 class="gap">Asked for but not in stock</h4><div id="reorder"></div></div>
+            <div><h4>Tasks Rahbar created in the ERP</h4><div id="tickets"></div></div>
           </div>
         </main>
       </div>
@@ -151,7 +177,7 @@
 <footer>
   <div class="wrap">
     <span>Rahbar, built by Usama Majeed for the Beyond Data Challenge, NextGen2030 2.0.</span>
-    <span>Demo data only: all tyre brands and stock figures are invented.</span>
+    <span>Demo data only: both businesses, all brands, stock and prices are invented.</span>
   </div>
 </footer>
 
