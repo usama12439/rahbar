@@ -2,15 +2,30 @@ import re
 
 import pytest
 
+from rahbar import business as bz
 from rahbar import guardrails as g
 from rahbar.agent import RahbarAgent
+from rahbar.erp import TijarahOSDemo
 from rahbar.lang import detect_language
-from rahbar.tools import compare_tyres, find_vehicle_size, normalise_size, search_tyres
+from rahbar.tools import Toolkit
+
+TYRES, PHONES = "al-majeed-tyres", "noor-mobile"
+
+
+@pytest.fixture(autouse=True)
+def fresh_erp(tmp_path, monkeypatch):
+    """Every test gets its own copy of the demo ERP databases and logs."""
+    monkeypatch.setattr("rahbar.tools.LOG_DIR", tmp_path)
+    bz._LOADED.clear()
+    real_connect = bz.connect
+    monkeypatch.setattr(bz, "connect", lambda slug: TijarahOSDemo(slug, tmp_path / f"{slug}.db"))
+    yield
+    bz._LOADED.clear()
+    monkeypatch.setattr(bz, "connect", real_connect)
 
 
 @pytest.fixture
-def agent(tmp_path, monkeypatch):
-    monkeypatch.setattr("rahbar.tools.LOG_DIR", tmp_path)
+def agent():
     return RahbarAgent("offline")
 
 
@@ -18,64 +33,111 @@ def agent(tmp_path, monkeypatch):
     ("I need tyres for my Corolla", "en"),
     ("مجھے کرولا کے ٹائر چاہیے", "ur"),
     ("Mujhe Civic ke liye tyre chahiye", "ur-roman"),
-    ("أحتاج إطارات لسيارتي", "ar"),
+    ("أحتاج شاحن لجوالي", "ar"),
 ])
 def test_language_detection(text, lang):
     assert detect_language(text) == lang
 
 
+def test_both_businesses_load():
+    assert set(bz.available()) >= {TYRES, PHONES}
+
+
 def test_size_parsing():
-    assert normalise_size("my tyre says 195 / 65 R15") == "195/65R15"
-    assert normalise_size("205/55ZR16") == "205/55R16"
-    assert normalise_size("no size here") is None
+    b = bz.load(TYRES)
+    assert b.find_key("my tyre says 195 / 65 R15") == "195/65R15"
+    assert b.find_key("205/55ZR16") == "205/55R16"
+    assert b.find_key("no size here") is None
 
 
-def test_vehicle_lookup_in_three_scripts():
+def test_fitment_in_three_scripts():
+    kit = Toolkit(bz.load(TYRES))
     for name in ("Corolla", "کرولا", "كورولا"):
-        assert find_vehicle_size(name)["sizes"] == ["195/65R15", "205/55R16"]
-    assert not find_vehicle_size("spaceship")["found"]
+        assert kit.find_fit(name)["keys"] == ["195/65R15", "205/55R16"]
+    assert Toolkit(bz.load(PHONES)).find_fit("ايفون 15")["keys"] == ["iphone-15", "usb-c"]
 
 
-def test_search_never_returns_prices():
-    for t in search_tyres("205/55R16", in_stock_only=False, limit=50)["tyres"]:
-        assert not any("price" in k for k in t)
+def test_stock_comes_from_erp_vouchers():
+    b = bz.load(TYRES)
+    p = next(p for p in b.products() if p["in_stock_total"] > 0)
+    assert sum(b.erp.stock(p["id"]).values()) == p["in_stock_total"]
 
 
-def test_compare_needs_two():
-    assert "error" in compare_tyres(["T001"])
+def test_tyre_shop_never_returns_prices():
+    kit = Toolkit(bz.load(TYRES))
+    res = kit.search_products(key="205/55R16")
+    assert res["products"] and all("price" not in p for p in res["products"])
+    assert kit.get_prices([res["products"][0]["id"]])["shared"] is False
+
+
+def test_phone_shop_prices_come_from_erp():
+    b = bz.load(PHONES)
+    kit = Toolkit(b)
+    res = kit.search_products(key="iphone-15 usb-c", category="charger")
+    rates = {p["id"]: p["sale_rate"] for p in b.products()}
+    assert all(p["price"] == rates[p["id"]] for p in res["products"])
 
 
 @pytest.mark.parametrize("msg", ["how much is it?", "اس کی قیمت کیا ہے؟", "kitne ka hai?", "كم سعر الإطار؟"])
-def test_price_questions_go_to_staff(agent, msg):
-    r = agent.chat("s1", msg)
+def test_price_questions_go_to_staff_when_not_shared(agent, msg):
+    r = agent.chat(TYRES, "s1", msg)
     assert r.handoff and r.tools[-1]["name"] == "handoff_to_staff"
     assert g.reply_is_safe(r.text)
 
 
-def test_booking_goes_to_staff(agent):
-    assert agent.chat("s1", "can you book them for tomorrow?").handoff
+def test_handoff_creates_erp_task(agent):
+    r = agent.chat(TYRES, "s1", "can you book them for tomorrow?")
+    assert any(t["id"] == r.handoff for t in bz.load(TYRES).erp.tasks())
 
 
-def test_full_conversation_uses_tools(agent):
-    r = agent.chat("s2", "I need tyres for my Corolla")
-    assert [t["name"] for t in r.tools] == ["find_vehicle_size", "search_tyres"]
-    assert r.cards
-    r = agent.chat("s2", "compare the first two")
-    assert r.tools[0]["name"] == "compare_tyres"
-    r = agent.chat("s2", "which branch has Kestrel?")
+def test_tyre_conversation_uses_tools(agent):
+    r = agent.chat(TYRES, "s2", "I need tyres for my Corolla")
+    assert [t["name"] for t in r.tools] == ["find_fit", "search_products"]
+    assert r.cards and all(c["variant"] == "195/65R15" for c in r.cards)
+    r = agent.chat(TYRES, "s2", "compare the first two")
+    assert r.tools[0]["name"] == "compare_products"
+    r = agent.chat(TYRES, "s2", "which branch has it?")
     assert re.search(r"Head Office \d+", r.text)
 
 
+def test_transfer_when_branch_is_empty(agent):
+    b = bz.load(TYRES)
+    agent.chat(TYRES, "s3", "I need tyres for my Corolla")
+    session = agent.sessions[(TYRES, "s3")]
+    pid = next(i for i in session.last_ids
+               if b.erp.stock(i).get("highway_branch", 0) == 0 and max(b.erp.stock(i).values()) > 0)
+    name = next(p for p in b.products() if p["id"] == pid)
+    r = agent.chat(TYRES, "s3", f"Is the {name['brand']} {name['model']} at the Highway Branch?")
+    assert "request_transfer" in [t["name"] for t in r.tools]
+    task = next(t for t in b.erp.tasks() if t["id"] == r.handoff)
+    assert task["type"] == "transfer"
+
+
+def test_unstocked_size_is_logged_for_reorder(agent):
+    r = agent.chat(TYRES, "s4", "215/60R17 tyres please")
+    assert r.handoff
+    assert any(d["query_key"] == "215/60R17" and not d["in_stock"] for d in bz.load(TYRES).erp.demand())
+
+
+def test_phone_shop_in_arabic_with_prices(agent):
+    r = agent.chat(PHONES, "s5", "أحتاج شاحن لجوال ايفون 15")
+    assert r.language == "ar" and r.cards and all(c["category"] == "charger" for c in r.cards)
+    r = agent.chat(PHONES, "s5", "How much is it?")
+    assert r.tools[0]["name"] == "get_prices" and not r.handoff
+    allowed = {p["sale_rate"] for p in bz.load(PHONES).products()}
+    assert g.amounts_in(r.text) and g.amounts_in(r.text) <= allowed
+
+
 def test_replies_in_customer_language(agent):
-    r = agent.chat("s3", "میری کرولا کے لیے ٹائر چاہیے")
+    r = agent.chat(TYRES, "s6", "میری کرولا کے لیے ٹائر چاہیے")
     assert r.language == "ur" and "سائز" in r.text
-    r = agent.chat("s4", "أحتاج إطارات لسيارة هايلكس")
+    r = agent.chat(TYRES, "s7", "أحتاج إطارات لسيارة هايلكس")
     assert r.language == "ar" and "مقاس" in r.text
 
 
 def test_off_topic_is_declined(agent):
-    r = agent.chat("s5", "can you give me a loan?")
-    assert "only help with tyres" in r.text and not r.tools
+    r = agent.chat(TYRES, "s8", "can you give me a loan?")
+    assert "only help with" in r.text and not r.tools
 
 
 def test_personal_data_is_redacted():
@@ -83,6 +145,8 @@ def test_personal_data_is_redacted():
     assert "1234567" not in out and "LEA" not in out
 
 
-def test_model_price_is_blocked():
+def test_invented_prices_are_blocked():
     assert not g.reply_is_safe("This tyre is Rs 18,000 today")
+    assert not g.reply_is_safe("That charger is SAR 65", {79.0, 119.0})
+    assert g.reply_is_safe("That charger is SAR 79", {79.0, 119.0})
     assert g.reply_is_safe("This tyre has a 60,000 km warranty")
