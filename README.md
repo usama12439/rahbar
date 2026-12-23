@@ -8,7 +8,7 @@ Built by Usama Majeed for the Beyond Data Challenge at NextGen2030 2.0 (Jeddah, 
 
 ![Rahbar web app](docs/screenshot.png)
 
-▶ **Demo video (2:54):** [docs/rahbar-demo.mp4](docs/rahbar-demo.mp4) · **Design brief:** [docs/design-brief.pdf](docs/design-brief.pdf)
+▶ **Demo video (2:52):** [docs/rahbar-demo.mp4](docs/rahbar-demo.mp4) ([subtitles](docs/rahbar-demo.srt)) · **Design brief:** [docs/design-brief.pdf](docs/design-brief.pdf)
 
 ## Why
 
