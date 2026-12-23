@@ -16,6 +16,7 @@ I confirm that this is my own individual submission. The idea, the problem it ad
 | google-genai SDK | Connects the agent to Gemini |
 | pytest | Automated tests |
 | Playwright, Google Chrome, FFmpeg | Recording the demo video |
+| Kokoro-82M text-to-speech (Apache 2.0, "Heart" voice) | AI narrator voice in the demo video; the narration script is my own |
 | Fonts: Archivo, Instrument Sans, Noto Nastaliq Urdu, IBM Plex Sans Arabic | Web app typography (SIL Open Font License, via Fontsource) |
 | GitHub | Code hosting |
 
