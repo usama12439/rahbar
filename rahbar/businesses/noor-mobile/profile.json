@@ -1,59 +1,252 @@
 {
  "_notice": "Demo business profile. The shop, branches, hours and phone number are invented.",
  "slug": "noor-mobile",
- "name": {"en": "Noor Mobile", "ur": "نور موبائل", "ur-roman": "Noor Mobile", "ar": "نور موبايل"},
- "industry": {"en": "Mobile accessories", "ur": "موبائل اسیسریز", "ur-roman": "Mobile accessories", "ar": "إكسسوارات الجوال"},
+ "name": {
+  "en": "Noor Mobile",
+  "ur": "نور موبائل",
+  "ur-roman": "Noor Mobile",
+  "ar": "نور موبايل"
+ },
+ "industry": {
+  "en": "Mobile accessories",
+  "ur": "موبائل اسیسریز",
+  "ur-roman": "Mobile accessories",
+  "ar": "إكسسوارات الجوال"
+ },
  "city": "Jeddah",
  "currency": "SAR",
- "erp": "TijarahOS",
- "hours": {"en": "every day, 10:00 to 23:00", "ur": "روزانہ صبح 10 بجے سے رات 11 بجے تک", "ur-roman": "rozana subah 10 se raat 11 baje tak", "ar": "يومياً من 10 صباحاً حتى 11 مساءً"},
- "policies": {"share_prices": true, "take_bookings": false,
-   "price_reason": "Fixed shelf prices are kept in the ERP, so Rahbar can quote them."},
+ "erp": "another ERP (connector)",
+ "hours": {
+  "en": "every day, 10:00 to 23:00",
+  "ur": "روزانہ صبح 10 بجے سے رات 11 بجے تک",
+  "ur-roman": "rozana subah 10 se raat 11 baje tak",
+  "ar": "يومياً من 10 صباحاً حتى 11 مساءً"
+ },
+ "policies": {
+  "share_prices": true,
+  "take_bookings": false,
+  "price_reason": "Fixed shelf prices are kept in the ERP, so Rahbar can quote them."
+ },
  "key_regex": null,
  "key_format": null,
  "categories": {
-  "case": {"label": {"en": "cases", "ur": "کور", "ur-roman": "covers", "ar": "أغطية"}, "words": ["case", "cases", "cover", "covers", "کور", "کیس", "غطاء", "أغطية", "جراب", "كفر"]},
-  "charger": {"label": {"en": "chargers", "ur": "چارجر", "ur-roman": "chargers", "ar": "شواحن"}, "words": ["charger", "chargers", "adapter", "چارجر", "شاحن", "شواحن"]},
-  "cable": {"label": {"en": "cables", "ur": "کیبل", "ur-roman": "cables", "ar": "كابلات"}, "words": ["cable", "cables", "wire", "کیبل", "تار", "كابل", "كابلات", "سلك"]},
-  "earbuds": {"label": {"en": "earbuds", "ur": "ایئربڈز", "ur-roman": "earbuds", "ar": "سماعات"}, "words": ["earbuds", "earphones", "headphones", "airpods", "ایئربڈز", "ہیڈفون", "سماعة", "سماعات"]},
-  "power-bank": {"label": {"en": "power banks", "ur": "پاور بینک", "ur-roman": "power banks", "ar": "باور بانك"}, "words": ["power bank", "powerbank", "پاور بینک", "باور بانك", "بطارية متنقلة"]}
+  "case": {
+   "label": {
+    "en": "cases",
+    "ur": "کور",
+    "ur-roman": "covers",
+    "ar": "أغطية"
+   },
+   "words": [
+    "case",
+    "cases",
+    "cover",
+    "covers",
+    "کور",
+    "کیس",
+    "غطاء",
+    "أغطية",
+    "جراب",
+    "كفر"
+   ]
+  },
+  "charger": {
+   "label": {
+    "en": "chargers",
+    "ur": "چارجر",
+    "ur-roman": "chargers",
+    "ar": "شواحن"
+   },
+   "words": [
+    "charger",
+    "chargers",
+    "adapter",
+    "چارجر",
+    "شاحن",
+    "شواحن"
+   ]
+  },
+  "cable": {
+   "label": {
+    "en": "cables",
+    "ur": "کیبل",
+    "ur-roman": "cables",
+    "ar": "كابلات"
+   },
+   "words": [
+    "cable",
+    "cables",
+    "wire",
+    "کیبل",
+    "تار",
+    "كابل",
+    "كابلات",
+    "سلك"
+   ]
+  },
+  "earbuds": {
+   "label": {
+    "en": "earbuds",
+    "ur": "ایئربڈز",
+    "ur-roman": "earbuds",
+    "ar": "سماعات"
+   },
+   "words": [
+    "earbuds",
+    "earphones",
+    "headphones",
+    "airpods",
+    "ایئربڈز",
+    "ہیڈفون",
+    "سماعة",
+    "سماعات"
+   ]
+  },
+  "power-bank": {
+   "label": {
+    "en": "power banks",
+    "ur": "پاور بینک",
+    "ur-roman": "power banks",
+    "ar": "باور بانك"
+   },
+   "words": [
+    "power bank",
+    "powerbank",
+    "پاور بینک",
+    "باور بانك",
+    "بطارية متنقلة"
+   ]
+  }
  },
  "metrics": [
-  {"key": "power_w", "better": "high", "unit": "W", "label": {"en": "power", "ur": "پاور", "ur-roman": "power", "ar": "القدرة"}},
-  {"key": "battery_h", "better": "high", "unit": "h", "label": {"en": "battery", "ur": "بیٹری", "ur-roman": "battery", "ar": "البطارية"}},
-  {"key": "capacity_mah", "better": "high", "unit": "mAh", "label": {"en": "capacity", "ur": "گنجائش", "ur-roman": "capacity", "ar": "السعة"}},
-  {"key": "drop_m", "better": "high", "unit": "m", "label": {"en": "drop protection", "ur": "گرنے سے حفاظت", "ur-roman": "drop protection", "ar": "الحماية من السقوط"}},
-  {"key": "warranty_months", "better": "high", "unit": "months", "label": {"en": "warranty", "ur": "وارنٹی", "ur-roman": "warranty", "ar": "الضمان"}}
+  {
+   "key": "power_w",
+   "better": "high",
+   "unit": "W",
+   "label": {
+    "en": "power",
+    "ur": "پاور",
+    "ur-roman": "power",
+    "ar": "القدرة"
+   }
+  },
+  {
+   "key": "battery_h",
+   "better": "high",
+   "unit": "h",
+   "label": {
+    "en": "battery",
+    "ur": "بیٹری",
+    "ur-roman": "battery",
+    "ar": "البطارية"
+   }
+  },
+  {
+   "key": "capacity_mah",
+   "better": "high",
+   "unit": "mAh",
+   "label": {
+    "en": "capacity",
+    "ur": "گنجائش",
+    "ur-roman": "capacity",
+    "ar": "السعة"
+   }
+  },
+  {
+   "key": "drop_m",
+   "better": "high",
+   "unit": "m",
+   "label": {
+    "en": "drop protection",
+    "ur": "گرنے سے حفاظت",
+    "ur-roman": "drop protection",
+    "ar": "الحماية من السقوط"
+   }
+  },
+  {
+   "key": "warranty_months",
+   "better": "high",
+   "unit": "months",
+   "label": {
+    "en": "warranty",
+    "ur": "وارنٹی",
+    "ur-roman": "warranty",
+    "ar": "الضمان"
+   }
+  }
  ],
  "verdicts": {
-  "power_w": {"en": "{a} charges faster", "ur": "{a} تیز چارج کرتا ہے", "ur-roman": "{a} tez charge karta hai", "ar": "{a} يشحن أسرع"},
-  "battery_h": {"en": "{a} lasts longer per charge", "ur": "{a} کی بیٹری زیادہ چلتی ہے", "ur-roman": "{a} ki battery zyada chalti hai", "ar": "{a} تدوم بطاريته أطول"},
-  "capacity_mah": {"en": "{a} holds more charge", "ur": "{a} میں زیادہ چارج آتا ہے", "ur-roman": "{a} mein zyada charge aata hai", "ar": "{a} سعته أكبر"},
-  "drop_m": {"en": "{a} protects better against drops", "ur": "{a} گرنے سے بہتر بچاتا ہے", "ur-roman": "{a} girne se behtar bachata hai", "ar": "{a} يحمي أفضل من السقوط"},
-  "warranty_months": {"en": "{a} has the longer warranty", "ur": "{a} کی وارنٹی زیادہ ہے", "ur-roman": "{a} ki warranty zyada hai", "ar": "{a} ضمانه أطول"}
+  "power_w": {
+   "en": "{a} charges faster",
+   "ur": "{a} تیز چارج کرتا ہے",
+   "ur-roman": "{a} tez charge karta hai",
+   "ar": "{a} يشحن أسرع"
+  },
+  "battery_h": {
+   "en": "{a} lasts longer per charge",
+   "ur": "{a} کی بیٹری زیادہ چلتی ہے",
+   "ur-roman": "{a} ki battery zyada chalti hai",
+   "ar": "{a} تدوم بطاريته أطول"
+  },
+  "capacity_mah": {
+   "en": "{a} holds more charge",
+   "ur": "{a} میں زیادہ چارج آتا ہے",
+   "ur-roman": "{a} mein zyada charge aata hai",
+   "ar": "{a} سعته أكبر"
+  },
+  "drop_m": {
+   "en": "{a} protects better against drops",
+   "ur": "{a} گرنے سے بہتر بچاتا ہے",
+   "ur-roman": "{a} girne se behtar bachata hai",
+   "ar": "{a} يحمي أفضل من السقوط"
+  },
+  "warranty_months": {
+   "en": "{a} has the longer warranty",
+   "ur": "{a} کی وارنٹی زیادہ ہے",
+   "ur-roman": "{a} ki warranty zyada hai",
+   "ar": "{a} ضمانه أطول"
+  }
  },
  "text": {
   "greet_hint": {
    "en": "Tell me your phone and what you need (a case, charger, cable, earbuds or power bank), and I'll check our stock.",
    "ur": "اپنا فون اور ضرورت بتائیں (کور، چارجر، کیبل، ایئربڈز یا پاور بینک)، میں اسٹاک چیک کرتا ہوں۔",
    "ur-roman": "Apna phone aur zaroorat batayein (cover, charger, cable, earbuds ya power bank), main stock check karta hoon.",
-   "ar": "أخبرني بنوع جوالك وما تحتاجه (غطاء أو شاحن أو كابل أو سماعات أو باور بانك)، وسأتحقق من المخزون."},
+   "ar": "أخبرني بنوع جوالك وما تحتاجه (غطاء أو شاحن أو كابل أو سماعات أو باور بانك)، وسأتحقق من المخزون."
+  },
   "ask": {
    "en": "Which phone is it for, and what do you need: a case, charger, cable, earbuds or a power bank?",
    "ur": "یہ کس فون کے لیے ہے، اور آپ کو کیا چاہیے: کور، چارجر، کیبل، ایئربڈز یا پاور بینک؟",
    "ur-roman": "Ye kis phone ke liye hai, aur aap ko kya chahiye: cover, charger, cable, earbuds ya power bank?",
-   "ar": "لأي جوال تحتاجه، وما الذي تبحث عنه: غطاء أو شاحن أو كابل أو سماعات أو باور بانك؟"},
+   "ar": "لأي جوال تحتاجه، وما الذي تبحث عنه: غطاء أو شاحن أو كابل أو سماعات أو باور بانك؟"
+  },
   "fitment": {
    "en": "For the {thing}, I'll only show items that fit it.",
    "ur": "{thing} کے لیے میں صرف وہ چیزیں دکھاؤں گا جو اس پر فٹ ہوں۔",
    "ur-roman": "{thing} ke liye main sirf wo cheezein dikhaunga jo us par fit hon.",
-   "ar": "لجوال {thing} سأعرض فقط المنتجات المتوافقة معه."}
+   "ar": "لجوال {thing} سأعرض فقط المنتجات المتوافقة معه."
+  }
  },
  "chips": [
-  {"text": "أحتاج شاحن سريع لجوال ايفون 15", "lang": "ar"},
-  {"text": "Show me cases for the Galaxy S24", "lang": "en"},
-  {"text": "قارن بينهما", "lang": "ar"},
-  {"text": "How much is it?", "lang": "en"},
-  {"text": "Which branch has it?", "lang": "en"}
+  {
+   "text": "أحتاج شاحن سريع لجوال ايفون 15",
+   "lang": "ar"
+  },
+  {
+   "text": "Show me cases for the Galaxy S24",
+   "lang": "en"
+  },
+  {
+   "text": "قارن بينهما",
+   "lang": "ar"
+  },
+  {
+   "text": "How much is it?",
+   "lang": "en"
+  },
+  {
+   "text": "Which branch has it?",
+   "lang": "en"
+  }
  ]
 }
