@@ -21,8 +21,9 @@ SCHEMA = """
 CREATE TABLE branches (id TEXT PRIMARY KEY, name_en TEXT, name_ur TEXT, name_ar TEXT, is_head INTEGER);
 CREATE TABLE companies (id INTEGER PRIMARY KEY, name TEXT, tier TEXT, origin TEXT);
 CREATE TABLE products (id TEXT PRIMARY KEY, company_id INTEGER, model TEXT, category TEXT, variant TEXT,
-                       keys TEXT, use TEXT, attrs TEXT, sale_rate REAL);
+                       keys TEXT, use TEXT, attrs TEXT, sale_rate REAL, cost_rate REAL, reorder_level INTEGER);
 CREATE TABLE vouchers (id INTEGER PRIMARY KEY, type TEXT, date TEXT, branch_id TEXT, to_branch_id TEXT, note TEXT);
+CREATE TABLE rate_history (product_id TEXT, time TEXT, old_rate REAL, new_rate REAL);
 CREATE TABLE voucher_lines (voucher_id INTEGER, product_id TEXT, qty INTEGER, rate REAL);
 CREATE TABLE tasks (id TEXT PRIMARY KEY, created TEXT, type TEXT, title TEXT, detail TEXT, language TEXT,
                     status TEXT, source TEXT);
@@ -75,6 +76,17 @@ SIZES = {
 }
 
 
+RIM_BASE = {13: 9000, 14: 11500, 15: 14500, 16: 18500, 17: 24500}  # PKR, mid-range tyre
+TIER_MULT = {"premium": 1.45, "mid": 1.15, "value": 0.85}
+
+
+def tyre_rate(size: str, tier: str, rnd) -> float:
+    """Invented fixed sale rate in PKR, rounded to the nearest 100."""
+    rim = int(size.split("R")[1])
+    base = 39000 if size.startswith("265") else RIM_BASE[rim]
+    return float(round(base * TIER_MULT[tier] * rnd.uniform(0.95, 1.05) / 100) * 100)
+
+
 def tyre_products(rnd):
     out = []
     for size, uses in SIZES.items():
@@ -87,7 +99,7 @@ def tyre_products(rnd):
                     "brand": brand, "model": model, "category": "tyre", "variant": size, "keys": [size], "use": use,
                     "attrs": {"treadwear": rnd.randrange(tw[0], tw[1], 20), "wet_grip": rnd.choice(grip),
                               "noise_db": rnd.randint(*noise), "warranty_km": rnd.randrange(war[0], war[1] + 1, 5000)},
-                    "rate": None,  # sale rates are not fixed in the ERP for this shop
+                    "rate": tyre_rate(size, tier, rnd),
                 })
     return out
 
@@ -177,16 +189,17 @@ def build(slug: str, path: Path | None = None) -> Path:
 
     for n, p in enumerate(cfg["products"](rnd), 1):
         pid = f'{cfg["prefix"]}{n:03d}'
-        db.execute("INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?)",
+        cost_rate = round(p["rate"] * (0.78 if p["category"] == "tyre" else 0.6) / 10) * 10
+        db.execute("INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                    (pid, brand_ids[p["brand"]], p["model"], p["category"], p["variant"],
-                    json.dumps(p["keys"]), p["use"], json.dumps(p["attrs"]), p["rate"]))
+                    json.dumps(p["keys"]), p["use"], json.dumps(p["attrs"]), p["rate"], cost_rate, 4))
         # Head office buys stock, sends some to each branch, and every branch sells some.
         target = {b: rnd.choice([0, 0, 2, 4, 6, 8, 12]) for b in [head, *others]}
         sold = {b: rnd.choice([0, 2, 4]) for b in target}
         bought = sum(target.values()) + sum(sold.values())
         if bought == 0:
             continue
-        cost = None if p["rate"] is None else round(p["rate"] * 0.7, 2)
+        cost = cost_rate
         v = voucher("purchase", "2026-11-02", head, note="Supplier invoice")
         db.execute("INSERT INTO voucher_lines VALUES (?,?,?,?)", (v, pid, bought, cost))
         for b in others:
