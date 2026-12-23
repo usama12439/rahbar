@@ -1,0 +1,12 @@
+{
+ "_notice": "Demo compatibility table: which phone uses which charging port and case.",
+ "items": [
+  {"name": "iPhone 16", "aliases": ["iphone 16", "ايفون 16", "آئی فون 16"], "keys": ["iphone-16", "usb-c"]},
+  {"name": "iPhone 15", "aliases": ["iphone 15", "ايفون 15", "آئی فون 15"], "keys": ["iphone-15", "usb-c"]},
+  {"name": "iPhone 14", "aliases": ["iphone 14", "ايفون 14", "آئی فون 14"], "keys": ["iphone-14", "lightning"]},
+  {"name": "iPhone 13", "aliases": ["iphone 13", "ايفون 13", "آئی فون 13"], "keys": ["iphone-13", "lightning"]},
+  {"name": "Samsung Galaxy S24", "aliases": ["galaxy s24", "s24", "جالكسي s24", "جالاكسي s24", "گلیکسی s24"], "keys": ["galaxy-s24", "usb-c"]},
+  {"name": "Samsung Galaxy A55", "aliases": ["galaxy a55", "a55", "جالكسي a55", "گلیکسی a55"], "keys": ["galaxy-a55", "usb-c"]},
+  {"name": "Redmi Note 13", "aliases": ["redmi note 13", "redmi", "ريدمي", "ریڈمی"], "keys": ["redmi-note-13", "usb-c"]}
+ ]
+}
