@@ -63,11 +63,29 @@ def test_stock_comes_from_erp_vouchers():
     assert sum(b.erp.stock(p["id"]).values()) == p["in_stock_total"]
 
 
-def test_tyre_shop_never_returns_prices():
-    kit = Toolkit(bz.load(TYRES))
+@pytest.fixture
+def no_prices():
+    """Switch the tyre shop to 'prices stay with staff' for one test."""
+    b = bz.load(TYRES)
+    b.profile["policies"]["share_prices"] = False
+    yield b
+    b.profile["policies"]["share_prices"] = True
+
+
+def test_shop_that_hides_prices_never_returns_them(no_prices):
+    kit = Toolkit(no_prices)
     res = kit.search_products(key="205/55R16")
     assert res["products"] and all("price" not in p for p in res["products"])
     assert kit.get_prices([res["products"][0]["id"]])["shared"] is False
+
+
+def test_tyre_rates_come_from_erp(agent):
+    b = bz.load(TYRES)
+    agent.chat(TYRES, "r1", "I need tyres for my Corolla")
+    pid = agent.sessions[(TYRES, "r1")].last_ids[0]
+    b.erp.set_rate(pid, 23450)
+    r = agent.chat(TYRES, "r1", "How much is it?")
+    assert r.tools[0]["name"] == "get_prices" and 23450.0 in g.amounts_in(r.text)
 
 
 def test_phone_shop_prices_come_from_erp():
@@ -79,7 +97,7 @@ def test_phone_shop_prices_come_from_erp():
 
 
 @pytest.mark.parametrize("msg", ["how much is it?", "اس کی قیمت کیا ہے؟", "kitne ka hai?", "كم سعر الإطار؟"])
-def test_price_questions_go_to_staff_when_not_shared(agent, msg):
+def test_price_questions_go_to_staff_when_not_shared(agent, no_prices, msg):
     r = agent.chat(TYRES, "s1", msg)
     assert r.handoff and r.tools[-1]["name"] == "handoff_to_staff"
     assert g.reply_is_safe(r.text)
@@ -102,15 +120,16 @@ def test_tyre_conversation_uses_tools(agent):
 
 def test_transfer_when_branch_is_empty(agent):
     b = bz.load(TYRES)
-    agent.chat(TYRES, "s3", "I need tyres for my Corolla")
-    session = agent.sessions[(TYRES, "s3")]
-    pid = next(i for i in session.last_ids
-               if b.erp.stock(i).get("highway_branch", 0) == 0 and max(b.erp.stock(i).values()) > 0)
-    name = next(p for p in b.products() if p["id"] == pid)
-    r = agent.chat(TYRES, "s3", f"Is the {name['brand']} {name['model']} at the Highway Branch?")
+    for size in sorted({p["variant"] for p in b.products()}):
+        agent.chat(TYRES, "s3", f"{size} tyres please")
+        ids = agent.sessions[(TYRES, "s3")].last_ids
+        pid = next((i for i in ids if b.erp.stock(i).get("highway_branch", 0) == 0 and max(b.erp.stock(i).values()) > 0), None)
+        if pid:
+            break
+    p = next(p for p in b.products() if p["id"] == pid)
+    r = agent.chat(TYRES, "s3", f"Is the {p['brand']} {p['model']} at the Highway Branch?")
     assert "request_transfer" in [t["name"] for t in r.tools]
-    task = next(t for t in b.erp.tasks() if t["id"] == r.handoff)
-    assert task["type"] == "transfer"
+    assert next(t for t in b.erp.tasks() if t["id"] == r.handoff)["type"] == "transfer"
 
 
 def test_unstocked_size_is_logged_for_reorder(agent):
@@ -150,3 +169,14 @@ def test_invented_prices_are_blocked():
     assert not g.reply_is_safe("That charger is SAR 65", {79.0, 119.0})
     assert g.reply_is_safe("That charger is SAR 79", {79.0, 119.0})
     assert g.reply_is_safe("This tyre has a 60,000 km warranty")
+
+
+def test_erp_vouchers_change_stock_and_block_overselling():
+    e = bz.load(TYRES).erp
+    p = next(r for r in e.stock_table() if r["stock"].get("head_office", 0) >= 2)
+    before = p["stock"]["head_office"]
+    e.add_voucher("transfer", "head_office", [{"product_id": p["id"], "qty": 1}], "city_branch")
+    after = next(r for r in e.stock_table() if r["id"] == p["id"])
+    assert after["stock"]["head_office"] == before - 1
+    with pytest.raises(ValueError):
+        e.add_voucher("sale", "head_office", [{"product_id": p["id"], "qty": 999}])
