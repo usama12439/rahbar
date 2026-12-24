@@ -9,7 +9,9 @@ Rahbar is not a chatbot bolted onto someone else's database. It is a **user of t
 
 Built by Usama Majeed for the Beyond Data Challenge at NextGen2030 2.0 (Jeddah, January 2027).
 
-▶ **Demo video (2:58):** [docs/rahbar-demo.mp4](docs/rahbar-demo.mp4) ([subtitles](docs/rahbar-demo.srt)) · **Design brief:** [docs/design-brief.pdf](docs/design-brief.pdf)
+▶ **Try it live, no install:** [claude.ai/artifact/15jtMYsoSZmpi2JFgJCYXC](https://claude.ai/artifact/15jtMYsoSZmpi2JFgJCYXC) (the real Python code running in your browser, with the customer chat and the ERP side by side)
+
+▶ **Demo video (2:59):** [docs/rahbar-demo.mp4](docs/rahbar-demo.mp4) ([subtitles](docs/rahbar-demo.srt)) · **Design brief:** [docs/design-brief.pdf](docs/design-brief.pdf)
 
 ![TijarahOS ERP, Al Majeed Traders edition](docs/erp-screenshot.png)
 
@@ -76,7 +78,7 @@ Rahbar talks to the ERP through a small connector interface (`rahbar/erp/__init_
 
 ## Run it
 
-Requires Python 3.10+.
+The quickest way is the [live demo](https://claude.ai/artifact/15jtMYsoSZmpi2JFgJCYXC): the same code runs in the browser through Pyodide (`rahbar/webapi.py` replaces the web server there), offline engine only. To run it yourself you need Python 3.10+.
 
 ```bash
 git clone https://github.com/usama12439/rahbar.git
@@ -129,6 +131,7 @@ rahbar/
   responses.py         reply text in four languages
   businesses/          one folder per business (profile and fitment table)
   server.py            FastAPI app
+  webapi.py            the same API without a server, for the in-browser live demo
 web/erp/               the ERP web app
 web/                   customer site and chat
 tests/                 pytest suite
