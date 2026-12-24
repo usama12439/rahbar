@@ -1,156 +1,164 @@
 1
-00:00:04,100 --> 00:00:06,969
+00:00:03,800 --> 00:00:06,669
 Every day, tyre shops answer the same questions.
 
 2
-00:00:06,969 --> 00:00:08,643
+00:00:06,669 --> 00:00:08,343
 Which tyre fits my car?
 
 3
-00:00:08,643 --> 00:00:09,934
+00:00:08,343 --> 00:00:09,634
 Is it in stock?
 
 4
-00:00:09,934 --> 00:00:11,225
+00:00:09,634 --> 00:00:10,925
 How much is it?
 
 5
-00:00:11,225 --> 00:00:13,903
+00:00:10,925 --> 00:00:13,603
 The answers are already in the shop's books.
 
 6
-00:00:13,903 --> 00:00:15,959
+00:00:13,603 --> 00:00:15,659
 But customers can't reach them,
 
 7
-00:00:15,959 --> 00:00:19,690
+00:00:15,659 --> 00:00:19,390
 and staff can't answer every message while they serve the counter.
 
 8
-00:00:21,040 --> 00:00:24,273
+00:00:20,740 --> 00:00:23,973
 So we built one system, not an AI wrapper.
 
 9
-00:00:24,273 --> 00:00:29,363
+00:00:23,973 --> 00:00:29,063
 TijarahOS is an ERP that runs the books for a head office and four shops.
 
 10
-00:00:29,363 --> 00:00:31,818
+00:00:29,063 --> 00:00:31,518
 Rahbar is its AI sales agent.
 
 11
-00:00:31,818 --> 00:00:36,310
+00:00:31,518 --> 00:00:36,010
 It works inside the ERP, as a user with its own limited rights.
 
 12
-00:00:37,660 --> 00:00:39,224
+00:00:37,360 --> 00:00:38,924
 This is the ERP.
 
 13
-00:00:39,224 --> 00:00:44,420
+00:00:38,924 --> 00:00:44,120
 Your position for every branch: receivable, stock, cash and banks, minus payable.
 
 14
-00:00:44,420 --> 00:00:49,560
+00:00:44,120 --> 00:00:49,260
 Three months of invented books, all from posted vouchers, balanced to the rupee.
 
 15
-00:00:51,410 --> 00:00:53,736
+00:00:51,110 --> 00:00:53,436
 Sale rates are fixed in the ERP.
 
 16
-00:00:53,736 --> 00:00:58,020
+00:00:53,436 --> 00:00:57,720
 The owner sets this Nordvik tyre to twenty-two thousand five hundred.
 
 17
-00:01:00,880 --> 00:01:04,169
+00:01:00,580 --> 00:01:03,869
 Now a customer asks for tyres for a Corolla.
 
 18
-00:01:04,169 --> 00:01:09,690
+00:01:03,869 --> 00:01:09,390
 Rahbar finds the right sizes, and reads live stock and today's rates from the ERP.
 
 19
-00:01:11,940 --> 00:01:16,480
+00:01:11,640 --> 00:01:16,180
 It compares tread life, grip, noise and warranty, straight from the item records.
 
 20
-00:01:18,530 --> 00:01:23,009
+00:01:18,230 --> 00:01:22,709
 This tyre isn't at Al Majeed Tyres, but the head office has stock.
 
 21
-00:01:23,009 --> 00:01:26,340
+00:01:22,709 --> 00:01:26,040
 So Rahbar sends a transfer request to the ERP.
 
 22
-00:01:28,790 --> 00:01:30,620
+00:01:28,490 --> 00:01:30,320
 The customer takes four.
 
 23
-00:01:30,620 --> 00:01:35,400
+00:01:30,320 --> 00:01:35,100
 Rahbar sends a sale order, at the rate the owner just set: ninety thousand rupees.
 
 24
-00:01:37,750 --> 00:01:39,937
+00:01:37,450 --> 00:01:39,637
 Ask for the cost price, and it refuses.
 
 25
-00:01:39,937 --> 00:01:41,610
+00:01:39,637 --> 00:01:41,310
 It doesn't have that right.
 
 26
-00:01:44,660 --> 00:01:48,160
+00:01:44,360 --> 00:01:47,860
 It replies in Urdu, with the same tools and the same rules.
 
 27
-00:01:50,480 --> 00:01:55,260
-And through a connector, the same agent serves a phone shop in Jeddah, in Arabic.
+00:01:50,180 --> 00:01:52,791
+And it works for every kind of business.
 
 28
-00:01:59,280 --> 00:02:03,653
-Back in the ERP, staff see Rahbar's requests in the AI inbox.
+00:01:52,791 --> 00:01:57,260
+Through a connector, the same agent serves a phone shop in Jeddah, in Arabic.
 
 29
-00:02:03,653 --> 00:02:06,470
-Nothing changes until they approve.
+00:01:58,980 --> 00:02:03,353
+Back in the ERP, staff see Rahbar's requests in the AI inbox.
 
 30
-00:02:07,120 --> 00:02:11,030
-They approve the transfer, and post the order as a sales invoice.
+00:02:03,353 --> 00:02:06,170
+Nothing changes until they approve.
 
 31
-00:02:11,030 --> 00:02:14,180
-Stock moves, and the cash book and ledgers update.
+00:02:06,820 --> 00:02:10,730
+They approve the transfer, and post the order as a sales invoice.
 
 32
-00:02:17,670 --> 00:02:20,590
-The dashboard now shows the sale that came from the chat.
+00:02:10,730 --> 00:02:13,880
+Stock moves, and the cash book and ledgers update.
 
 33
-00:02:23,600 --> 00:02:28,729
-Rahbar can read items, stock and rates, and request orders, transfers and tasks.
+00:02:15,890 --> 00:02:18,809
+The dashboard now shows the sale that came from the chat.
 
 34
-00:02:28,729 --> 00:02:32,967
-It can't post vouchers, change rates, see costs or read ledgers.
+00:02:21,820 --> 00:02:26,949
+Rahbar can read items, stock and rates, and request orders, transfers and tasks.
 
 35
-00:02:32,967 --> 00:02:35,700
-And every request is in the user log.
+00:02:26,949 --> 00:02:31,187
+It can't post vouchers, change rates, see costs or read ledgers.
 
 36
-00:02:36,650 --> 00:02:42,077
-Under the hood: one ERP with double-entry books, one agent with nine tools,
+00:02:31,187 --> 00:02:33,920
+And every request is in the user log.
 
 37
-00:02:42,077 --> 00:02:47,380
-running on Google Gemini or fully offline, and forty-six automated tests.
+00:02:34,869 --> 00:02:40,148
+Under the hood: one ERP with double-entry books, one agent with nine tools,
 
 38
-00:02:48,730 --> 00:02:49,931
-One system.
+00:02:40,148 --> 00:02:45,305
+running on Google Gemini or fully offline, and forty-six automated tests.
 
 39
-00:02:49,931 --> 00:02:54,790
-The ERP runs the business, and Rahbar sells from it, in your customer's language.
+00:02:45,305 --> 00:02:49,309
+Any shop, distributor or service business can plug in.
+
+40
+00:02:50,659 --> 00:02:53,225
+One system, for any kind of business.
+
+41
+00:02:53,225 --> 00:02:57,569
+The ERP runs it, and Rahbar sells from it, in your customer's language.
 
