@@ -76,6 +76,7 @@ async function refreshBadge() {
 }
 window.addEventListener("hashchange", () => { const r = location.hash.slice(1); if (r && r !== S.route && VIEWS[r]) go(r); });
 function go(route) {
+  const side = $(".side"); if (side) { side.classList.remove("open"); const mb = $("#menu"); if (mb) { mb.setAttribute("aria-expanded", "false"); mb.textContent = "Menu"; } }
   S.route = route; if (location.hash.slice(1) !== route) history.replaceState(null, "", "#" + route); renderNav(S.badge);
   (VIEWS[route] || VIEWS.dashboard)().catch(err => { view.innerHTML = `<div class="empty">${esc(err.message)}</div>`; });
   view.focus({ preventScroll: true }); window.scrollTo(0, 0);
@@ -550,8 +551,8 @@ VIEWS.smart = async () => {
 S.askLog = [];
 const ROUTE_NAME = { profit: "Profit and loss", sales: "Sales vouchers", smart: "Smart actions", customers: "Customer ledger", suppliers: "Supplier ledger", stock: "Stock report", cashbook: "Cash book", dashboard: "Dashboard", agent: "Agent rights" };
 function answerHtml(a) {
-  const rtl = a.lang === "ur";
-  let h = `<div class="ans-text ${rtl ? "ur" : ""}" dir="${rtl ? "rtl" : "ltr"}">${esc(a.answer)}</div>`;
+  const rtl = a.lang === "ur" || a.lang === "ar";
+  let h = `<div class="ans-text ${rtl ? a.lang : ""}" dir="${rtl ? "rtl" : "ltr"}">${esc(a.answer)}</div>`;
   if (a.cards) h += `<div class="ans-cards">${a.cards.map(([k, v]) => `<div><span>${esc(k)}</span><b class="num">${typeof v === "number" && Math.abs(v) >= 1000 ? rs(v) : fmt(v)}</b></div>`).join("")}</div>`;
   if (a.table) h += `<div class="tbl-wrap"><table><thead><tr>${a.table.cols.map((c, i) => `<th class="${typeof (a.table.rows[0] || [])[i] === "number" ? "n" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${a.table.rows.map(r => `<tr>${r.map((v, i) => `<td class="${typeof v === "number" ? "n" : ""}">${typeof v === "number" ? (Number.isInteger(v) ? fmt(v) : v) : esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   if (a.flags) h += `<div class="flags">${a.flags.slice(0, 6).map(flagRow).join("")}</div>`;
@@ -561,12 +562,12 @@ function answerHtml(a) {
 VIEWS.ask = async () => {
   const sug = S.askSug || (S.askSug = await api("/ask/suggestions"));
   const voice = "webkitSpeechRecognition" in window || "SpeechRecognition" in window;
-  view.innerHTML = head("Ask your books", "Ask in English, Urdu or Roman Urdu. Every number comes from a report in this ERP, and the answer says which one, so you can check it.") + `
+  view.innerHTML = head("Ask your books", "Ask in English, Urdu, Roman Urdu or Arabic. Every number comes from a report in this ERP, and the answer says which one, so you can check it.") + `
   <div class="ask">
     <form id="askf" class="ask-bar" autocomplete="off"><input id="askq" placeholder="Is mahine Tyre Track ka munafa kitna hai?" aria-label="Ask a question about your books" maxlength="300" dir="auto">
-      ${voice ? `<select id="asklang" aria-label="Voice language"><option value="ur-PK">Urdu voice</option><option value="en-US">English voice</option></select><button type="button" class="btn ghost" id="askmic" aria-label="Ask by voice">${svg("mic")}</button>` : ""}
+      ${voice ? `<select id="asklang" aria-label="Voice language"><option value="ur-PK">Urdu voice</option><option value="en-US">English voice</option><option value="ar-SA">Arabic voice</option></select><button type="button" class="btn ghost" id="askmic" aria-label="Ask by voice">${svg("mic")}</button>` : ""}
       <button class="btn" type="submit">Ask</button></form>
-    <div class="chips">${[...sug.en.slice(0, 4), ...sug["ur-roman"].slice(0, 3), ...sug.ur.slice(0, 2)].map(q => `<button type="button" class="chip" dir="auto">${esc(q)}</button>`).join("")}</div>
+    <div class="chips">${[...sug.en.slice(0, 4), ...sug["ur-roman"].slice(0, 3), ...sug.ur.slice(0, 2), ...(sug.ar || []).slice(0, 2)].map(q => `<button type="button" class="chip" dir="auto">${esc(q)}</button>`).join("")}</div>
     <div id="asklog" class="ask-log" aria-live="polite">${S.askLog.map(x => `<div class="qa"><div class="q" dir="auto">${esc(x.q)}</div><div class="a">${answerHtml(x.a)}</div></div>`).join("") || `<div class="empty">Try a chip above. Answers work offline: no AI model reads your books, the ERP does the sums.</div>`}</div>
   </div>`;
   const ask = async q => {
@@ -636,6 +637,7 @@ document.addEventListener("keydown", e => {
   $("#scope").onchange = () => { S.branch = $("#scope").value; go(S.route); };
   $("#who").textContent = S.meta.user.name;
   if ($("#kbar")) $("#kbar").onclick = palette;
+  if ($("#menu")) $("#menu").onclick = () => { const o = $(".side").classList.toggle("open"); $("#menu").setAttribute("aria-expanded", o); $("#menu").textContent = o ? "Close" : "Menu"; };
   $("#today").textContent = dmy(isoToday());
   const r = (location.hash || "#dashboard").slice(1);
   await refreshBadge();
