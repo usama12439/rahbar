@@ -25,3 +25,8 @@ def make_connect(tmp_path, built_books):
             return TijarahERP(slug, p)
         return TijarahOSDemo(slug, tmp_path / f"{slug}.db")
     return connect
+
+
+@pytest.fixture
+def erp(make_connect):
+    return make_connect("al-majeed-tyres")
