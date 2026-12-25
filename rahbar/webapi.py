@@ -214,7 +214,65 @@ def books_users(q, b, u):
     return {"users": _books().users(), "agent_denied": AGENT_DENIED}
 
 
+def smart(q, b, u):
+    from .erp import insights as I
+    e = _books()
+    return {"brief": I.brief(e), "reorder": I.reorder(e), "rebalance": I.rebalance(e), "recovery": I.recovery(e),
+            "lost": I.lost_sales(e), "queue": e.vouchers(60, status="requested", source="smart"),
+            "done": e.vouchers(12, status="approved", source="smart") + e.vouchers(6, status="rejected", source="smart")}
+
+
+def smart_reorder(q, b, u):
+    lines = []
+    for l in b.get("lines") or []:
+        qty = int(_num(l.get("qty"), 0))
+        if not 0 < qty < 10_000:
+            raise HTTPError(422, "Every line needs a quantity of at least 1.")
+        lines.append({"item_id": l.get("item_id"), "qty": qty, "rate": _num(l.get("rate"))})
+    if not lines:
+        raise HTTPError(422, "Pick at least one item.")
+    sup = b.get("supplier_id")
+    if not isinstance(sup, int):
+        raise HTTPError(422, "Choose a supplier.")
+    return _run(_books().smart_reorder, u, sup, lines)
+
+
+def smart_transfer(q, b, u):
+    qty = int(_num(b.get("qty"), 0))
+    if not 0 < qty < 10_000:
+        raise HTTPError(422, "Quantity must be at least 1.")
+    return _run(_books().smart_transfer, u, b.get("item_id"), b.get("from"), b.get("to"), qty)
+
+
+def smart_remind(q, b, u):
+    pid = b.get("party_id")
+    if not isinstance(pid, int):
+        raise HTTPError(422, "Choose a customer.")
+    return _run(_books().remind, u, pid, (b.get("language") or "en")[:10])
+
+
+def books_ask(q, b, u):
+    from .erp.ask import ask
+    question = (b.get("q") or "").strip()
+    if not 0 < len(question) <= 300:
+        raise HTTPError(422, "Ask a question of up to 300 characters.")
+    if "reports" not in _run(_books().user, u)["rights"]:
+        raise HTTPError(403, "Asking the books needs the 'reports' right.")
+    return ask(_books(), question, b.get("lang") or None)
+
+
+def ask_suggestions(q, b, u):
+    from .erp.ask import SUGGESTED
+    return SUGGESTED
+
+
 ROUTES = [
+    ("GET", r"/api/books/smart", smart),
+    ("POST", r"/api/books/smart/reorder", smart_reorder),
+    ("POST", r"/api/books/smart/transfer", smart_transfer),
+    ("POST", r"/api/books/smart/remind", smart_remind),
+    ("POST", r"/api/books/ask", books_ask),
+    ("GET", r"/api/books/ask/suggestions", ask_suggestions),
     ("POST", r"/api/chat", chat),
     ("GET", r"/api/businesses", businesses),
     ("GET", r"/api/meta", meta),

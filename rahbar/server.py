@@ -5,7 +5,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -315,6 +315,20 @@ def books_users():
 @app.get("/api/books/userlog")
 def books_userlog(user: str | None = None, limit: int = 150):
     return _books().userlog(min(limit, 500), user or None)
+
+
+# Smart actions and "Ask your books" share one implementation with the in-browser demo (webapi.py).
+@app.api_route("/api/books/smart{rest:path}", methods=["GET", "POST"])
+@app.api_route("/api/books/ask{rest:path}", methods=["GET", "POST"])
+async def books_shared(request: Request, x_user: str = Header("owner")):
+    import json as _json
+    from . import webapi
+    body = (await request.body()).decode() if request.method == "POST" else "{}"
+    out = _json.loads(webapi.dispatch(request.method, request.url.path, _json.dumps(dict(request.query_params)),
+                                      body or "{}", x_user))
+    if out["status"] != 200:
+        raise HTTPException(out["status"], out["data"].get("detail"))
+    return out["data"]
 
 
 @app.get("/erp")
