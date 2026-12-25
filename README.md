@@ -43,7 +43,7 @@ I looked at what leading systems offer (Odoo and Zoho Inventory for demand-based
 | **Smart actions** | Reorder (sales/day × lead time + safety, never below reorder level, sets of 4), shop-to-shop rebalancing of idle stock, udhar recovery ranked by risk | Every suggestion is a voucher staff approve: nothing posts itself |
 | **Udhar reminders in the customer's language** | Ready messages in Roman Urdu, Urdu or English, sent from the owner's own WhatsApp, logged in the user log | Khata apps remind; they don't know which bills are past the credit period in a multi-branch ledger |
 | **Today's brief** | Sales below cost, big discounts, unusual expenses, stock-outs customers asked about, and what the ERP refused the AI | Anomaly checks on the real postings, each linked to its voucher |
-| **Ask your books** | The owner asks in English, Urdu or Roman Urdu ("Is mahine Tyre Track ka munafa?") and gets the figure, a table and the report it came from; works offline, voice input where the browser allows | The ERP does the sums; no model sees or invents a number |
+| **Ask your books** | The owner asks in English, Urdu, Roman Urdu or Arabic ("Is mahine Tyre Track ka munafa?") and gets the figure, a table and the report it came from; works offline, voice input where the browser allows | The ERP does the sums; no model sees or invents a number |
 | **Command palette** | Ctrl+K to jump to any screen or ask a question | |
 
 ## The ERP (`/erp`)
@@ -52,7 +52,7 @@ Modelled on the portal the Al Majeed group uses, with invented data: Al Majeed T
 
 | Area | What it does |
 |---|---|
-| Ask your books | Questions in English, Urdu or Roman Urdu answered from the ledger, with the source report |
+| Ask your books | Questions in English, Urdu, Roman Urdu or Arabic answered from the ledger, with the source report |
 | Smart actions | Reorder, rebalance, udhar recovery with WhatsApp reminders, approval queue, everything the daily brief found |
 | Dashboard | **Today's brief**, **Your position** per branch = receivable + stock + cash + banks − payable; sales for 30 days; profit this month; low stock; what Rahbar is waiting on |
 | Sales | Sales invoice (cash or udhar), sales vouchers, customer ledger, aging |
@@ -119,7 +119,7 @@ uvicorn rahbar.server:app --port 8000
 
 With Docker: `docker build -t rahbar . && docker run -p 8000:8000 rahbar`
 
-Tests: `pytest` (59 tests: smart actions and the daily brief, ask-your-books answers matching the reports, double-entry balance, stock never negative, the position formula, cash and credit sales, invalid vouchers, the agent's rights, approvals, profit at average cost, all four languages, every tool, price rules and both engines).
+Tests: `pytest` (62 tests: smart actions and the daily brief, ask-your-books answers matching the reports, double-entry balance, stock never negative, the position formula, cash and credit sales, invalid vouchers, the agent's rights, approvals, profit at average cost, all four languages, every tool, price rules and both engines).
 
 The ERP has no login so judges can try it; it acts as the Owner. A real deployment puts it behind sign-in with the users and rights shown in **Users and rights**.
 
@@ -147,7 +147,7 @@ rahbar/
   erp/tijarah.py       the TijarahOS ERP: vouchers, postings, stock, reports, rights, AI inbox
   erp/tijarah_seed.py  three months of invented books for Al Majeed Traders
   erp/insights.py      smart actions and the daily brief, computed from the books
-  erp/ask.py           "Ask your books": owner questions in English, Urdu, Roman Urdu
+  erp/ask.py           "Ask your books": owner questions in English, Urdu, Roman Urdu, Arabic
   erp/__init__.py      connector interface and the light connector for other ERPs
   agent.py             planner, Gemini engine, fallback
   tools.py             the nine tools the agent can call
