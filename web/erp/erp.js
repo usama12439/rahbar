@@ -47,11 +47,14 @@ const I = {
   book: '<path d="M4 4h12a4 4 0 014 4v12H8a4 4 0 01-4-4z"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   log: '<path d="M12 8v5l3 2M12 22a10 10 0 110-20 10 10 0 010 20z"/>',
+  spark: '<path d="M4 4h16v12H9l-5 4zM9 9h6M9 12h4"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4"/>',
 };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 
 const NAV = [
-  [null, [["dashboard", "Dashboard", "dash"]]],
+  [null, [["dashboard", "Dashboard", "dash"], ["ask", "Ask your books", "spark"], ["smart", "Smart actions", "bolt"]]],
   ["Rahbar AI agent", [["inbox", "AI inbox", "ai", "ai"], ["conversations", "Conversations", "chat", "ai"], ["agent", "Agent rights", "shield", "ai"]]],
   ["Sales", [["sale", "Sales invoice", "sale"], ["sales", "Sales vouchers", "list"], ["customers", "Customer ledger", "user"]]],
   ["Purchase", [["purchase", "Purchase invoice", "buy"], ["suppliers", "Supplier ledger", "user"]]],
@@ -91,7 +94,7 @@ function bars(days) {
 }
 const VIEWS = {};
 VIEWS.dashboard = async () => {
-  const d = await api("/dashboard" + (S.branch ? `?branch=${S.branch}` : ""));
+  const [d, b] = await Promise.all([api("/dashboard" + (S.branch ? `?branch=${S.branch}` : "")), briefPanel().catch(() => null)]);
   const T = d.total, m = d.month;
   view.innerHTML = head("Dashboard", "Your position = receivable + stock + cash + banks − payable. Every figure comes from posted vouchers, for the head office and each shop.") + `
   <div class="kpis">
@@ -102,6 +105,7 @@ VIEWS.dashboard = async () => {
     <div class="kpi bad"><span>Payable</span><b>${rs(T.payable)}</b><small>Suppliers${S.branch && S.branch !== "amt" ? " + head office" : ""}</small></div>
     <div class="kpi good"><span>Net profit, this month</span><b>${rs(m.net)}</b><small>Margin ${m.margin}%</small></div>
   </div>
+  ${b ? b.html : ""}
   <div class="panel"><div class="panel-head"><h2>Your position by branch</h2><p>Money shops owe the head office cancels out in the group total.</p></div>
     <div class="tbl-wrap"><table><thead><tr><th>Branch</th><th class="n">Receivable</th><th class="n">Stock</th><th class="n">Cash</th><th class="n">Banks</th><th class="n">Payable</th><th class="n">Position</th></tr></thead>
     <tbody>${d.branches.map(b => `<tr class="click" data-branch="${b.branch_id}"><td><b>${esc(b.branch)}</b>${b.branch_id === "amt" ? '<span class="sub">Head office and warehouse</span>' : ""}</td>
@@ -118,6 +122,7 @@ VIEWS.dashboard = async () => {
   <div class="panel"><div class="panel-head"><h2>Low stock</h2><p>${d.low_count} items are below their reorder level (about two months of sales).</p></div>
     ${d.low_stock.length ? `<div class="tbl-wrap"><table><thead><tr><th>Item</th><th class="n">In stock</th><th class="n">Reorder level</th></tr></thead><tbody>${d.low_stock.map(i => `<tr><td>${esc(i.name)}</td><td class="n neg">${i.total}</td><td class="n">${i.reorder}</td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">Nothing is below its reorder level.</div>'}</div>`;
   view.querySelectorAll("[data-branch]").forEach(r => r.onclick = () => { S.branch = r.dataset.branch; $("#scope").value = S.branch; go("dashboard"); });
+  wireFlags(view);
 };
 
 /* ---------------------------------------------------------------- AI inbox */
@@ -435,6 +440,194 @@ VIEWS.userlog = async () => {
     `<div class="panel"><div class="tbl-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Detail</th></tr></thead><tbody>${l.map(x => `<tr><td class="num">${dmy(x.time)}</td><td>${x.user_id === "rahbar" ? '<span class="pill ai">Rahbar</span>' : esc(x.user)}</td><td>${x.action === "blocked" ? '<span class="pill bad">blocked</span>' : esc(x.action)}</td><td>${esc(x.detail)}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">No entries.</td></tr>'}</tbody></table></div></div>`;
 };
 
+
+/* ---------------------------------------------------------------- owner copilot: daily brief, smart actions, ask your books */
+const LV = { high: ["bad", "Act today"], medium: ["warn", "Look this week"], low: ["muted", "For the record"] };
+const flagRow = f => `<div class="flag ${f.level}"><span class="pill ${LV[f.level][0]}">${esc(f.kind)}</span><span>${esc(f.text)}</span>${f.voucher_id ? `<button class="btn ghost sm" data-ov="${f.voucher_id}">Open voucher</button>` : ""}</div>`;
+const wireFlags = root => root.querySelectorAll("[data-ov]").forEach(b => b.onclick = () => openVoucher(b.dataset.ov));
+
+async function briefPanel() {
+  const s = await api("/smart");
+  const c = s.brief.counts;
+  return { s, html: `<div class="panel brief"><div class="panel-head"><div><h2>Today's brief</h2><p>What the books say needs you today. Read from posted vouchers, not guessed.</p></div>
+      <div class="toolbar"><button class="btn ghost sm" data-go="ask">Ask your books</button><button class="btn sm" data-go="smart">Open smart actions</button></div></div>
+    <div class="brief-grid">
+      <button class="stat" data-go="smart"><span>Reorder</span><b>${c.reorder} items</b><small>${rs(c.reorder_value)} to buy</small></button>
+      <button class="stat" data-go="smart"><span>Move between shops</span><b>${c.rebalance} moves</b><small>${rs(c.rebalance_value)} idle stock put to work</small></button>
+      <button class="stat" data-go="smart"><span>Udhar overdue</span><b>${c.overdue} customers</b><small>${rs(c.overdue_value)} past credit days</small></button>
+      <button class="stat" data-go="smart"><span>Missed in chat</span><b>${s.lost.asks} asks</b><small>About ${rs(s.lost.estimated_value)} of sales</small></button>
+    </div>
+    <div class="flags">${s.brief.flags.length ? s.brief.flags.slice(0, 5).map(flagRow).join("") : '<div class="empty">Nothing unusual in the books.</div>'}</div></div>` };
+}
+
+VIEWS.smart = async () => {
+  const s = await api("/smart");
+  const ro = s.reorder, sup = ro.suppliers;
+  const c = s.brief.counts;
+  view.innerHTML = head("Smart actions", "Suggestions worked out from the books and from what customers asked Rahbar. Each one is a voucher you approve. Nothing posts by itself.",
+    `<span class="pill ai">${s.queue.length} waiting for approval</span>`) + `
+  <div class="kpis four">
+    <div class="kpi"><span>To reorder</span><b>${rs(c.reorder_value)}</b><small>${c.reorder} items, ${ro.cover_days} days of cover</small></div>
+    <div class="kpi"><span>Idle stock to move</span><b>${rs(c.rebalance_value)}</b><small>${c.rebalance} shop-to-shop moves</small></div>
+    <div class="kpi bad"><span>Udhar overdue</span><b>${rs(c.overdue_value)}</b><small>${c.overdue} customers past credit days</small></div>
+    <div class="kpi ai"><span>Lost in chat</span><b>${rs(s.lost.estimated_value)}</b><small>${s.lost.asks} asks for stock we don't carry</small></div>
+  </div>
+  ${s.queue.length ? `<div class="panel ai"><div class="panel-head"><h2>Waiting for your approval</h2><p>Purchase orders and transfers made from the suggestions below.</p></div>
+    <div style="display:grid;gap:10px">${s.queue.map(v => `<div class="req" data-q="${v.id}"><div class="ic">${svg(v.vtype === "PU" ? "buy" : "move")}</div>
+      <div><div><span class="code">${v.code}</span> <b>${v.vtype === "PU" ? `Purchase order: ${v.lines.length} items from ${esc(v.party)}` : `Transfer: ${v.lines[0].qty} × ${esc(v.lines[0].name)}`}</b></div>
+      <div class="meta">${v.vtype === "PU" ? `${rs(v.amount)} on credit, stock arrives at ${esc(v.branch)}` : `${esc(v.branch)} → ${esc(v.to_branch)}`}</div></div>
+      <div class="acts"><button class="btn good sm" data-ok>${v.vtype === "PU" ? "Post purchase" : "Approve transfer"}</button><button class="btn danger sm" data-no>Reject</button></div></div>`).join("")}</div></div>` : ""}
+  <div class="panel"><div class="panel-head"><div><h2>Reorder for the head office</h2><p>Reorder point = sales per day × ${ro.lead_days} days lead time + 50% safety, and never below the item's reorder level. Sizes customers asked Rahbar for get at least a set of 4.</p></div></div>
+    ${ro.suggestions.length ? `<div class="tbl-wrap"><table class="pick"><thead><tr><th><input type="checkbox" id="rall" checked aria-label="Select all"></th><th>Item</th><th class="n">Stock</th><th class="n">Per day</th><th class="n">Days left</th><th>Why</th><th class="n">Buy</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>
+      ${ro.suggestions.map((x, i) => `<tr data-i="${i}"><td><input type="checkbox" checked aria-label="Buy ${esc(x.name)}"></td><td><b>${esc(x.name)}</b>${x.chat_asks ? ` <span class="pill ai">asked ${x.chat_asks}× in chat</span>` : ""}</td><td class="n">${x.stock}</td><td class="n">${x.per_day}</td><td class="n ${x.days_left != null && x.days_left < 30 ? "neg" : ""}">${x.days_left ?? "–"}</td><td class="muted small">${esc(x.why)}</td>
+        <td class="n"><input class="rate-in qty" type="number" min="1" step="1" value="${x.qty}" aria-label="Quantity"></td><td class="n">${fmt(x.rate)}</td><td class="n amt">${fmt(x.amount)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="toolbar"><label class="field"><span>Supplier</span><select id="rsup">${sup.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></label>
+        <span class="spacer"></span><b class="num" id="rtot"></b><button class="btn" id="rgo">Create purchase order</button></div>` : '<div class="empty">Stock covers the next month. Nothing to buy.</div>'}
+    ${ro.not_stocked.length ? `<div class="note"><b>Customers asked for sizes you don't carry:</b> ${ro.not_stocked.map(x => `${esc(x.key)} (${x.asks}×)`).join(", ")}. Worth a call to a supplier.</div>` : ""}</div>
+  <div class="grid2">
+    <div class="panel"><div class="panel-head"><div><h2>Move stock between shops</h2><p>Idle at one shop, running out at another. A transfer costs nothing; a lost sale does.</p></div></div>
+      ${s.rebalance.length ? `<div style="display:grid;gap:8px">${s.rebalance.map((r, i) => `<div class="move" data-m="${i}"><div><b>${r.qty} × ${esc(r.name)}</b>
+        <span class="sub">${esc(r.from_name)} has ${r.from_stock} (${r.from_days == null ? "not selling there" : r.from_days + " days of stock"}) · ${esc(r.to_name)} has ${r.to_stock} (${r.to_days} days)</span></div>
+        <button class="btn ghost sm" data-mv>Request transfer</button></div>`).join("")}</div>` : '<div class="empty">Every shop has what it sells.</div>'}</div>
+    <div class="panel"><div class="panel-head"><div><h2>Udhar recovery</h2><p>Oldest unpaid bills first. Reminders are written for you in the customer's language; you send them from your own WhatsApp.</p></div>
+      <label class="field"><span>Reminder language</span><select id="rlang"><option value="ur-roman">Roman Urdu</option><option value="ur">Urdu</option><option value="en">English</option></select></label></div>
+      <div style="display:grid;gap:8px" id="recov">${s.recovery.slice(0, 8).map((r, i) => `<div class="debt" data-r="${i}"><div class="debt-top"><div><b>${esc(r.party)}</b> <span class="sub">${esc(r.branch)} · oldest bill ${r.oldest_days} days${r.days_since_payment != null ? ` · last paid ${r.days_since_payment} days ago` : " · never paid"}</span></div>
+        <div class="n"><b class="num">${rs(r.balance)}</b>${r.overdue ? `<span class="sub neg">${rs(r.overdue)} overdue</span>` : '<span class="sub">within credit</span>'}</div></div>
+        <div class="msg" dir="auto"></div>
+        <div class="toolbar"><span class="pill ${r.level === "high" ? "bad" : r.level === "medium" ? "warn" : "muted"}">Risk ${r.risk}</span><span class="spacer"></span><button class="btn ghost sm" data-copy>Copy</button><a class="btn ghost sm" data-wa target="_blank" rel="noopener">Open WhatsApp</a></div></div>`).join("")}</div></div>
+  </div>
+  <div class="panel"><div class="panel-head"><h2>Everything the brief found</h2><p>Sales below cost, big discounts, unusual expenses, stock-outs customers asked about, and what the ERP refused Rahbar.</p></div>
+    <div class="flags">${s.brief.flags.map(flagRow).join("") || '<div class="empty">Nothing unusual.</div>'}</div></div>
+  ${s.done.length ? `<div class="panel"><div class="panel-head"><h2>Recently decided</h2></div><table><tbody>${s.done.map(v => `<tr><td><span class="code">${v.code}</span></td><td>${v.vtype === "PU" ? `Purchase order, ${v.lines.length} items` : `${v.lines[0].qty} × ${esc(v.lines[0].name)}`}</td><td>${v.status === "approved" ? `<span class="pill good">Posted as ${esc(v.ref)}</span>` : '<span class="pill bad">Rejected</span>'}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
+  wireFlags(view);
+  // reorder
+  const rows = [...view.querySelectorAll("table.pick tbody tr")];
+  const total = () => {
+    let t = 0, n = 0;
+    rows.forEach(tr => { const x = ro.suggestions[tr.dataset.i]; const q = +tr.querySelector(".qty").value || 0; tr.querySelector(".amt").textContent = fmt(q * x.rate);
+      if (tr.querySelector("input[type=checkbox]").checked && q > 0) { t += q * x.rate; n++; } });
+    if ($("#rtot")) { $("#rtot").textContent = `${n} items · ${rs(t)}`; $("#rgo").disabled = !n; }
+  };
+  view.querySelectorAll("table.pick input").forEach(i => i.oninput = total);
+  if ($("#rall")) $("#rall").onchange = e => { rows.forEach(tr => tr.querySelector("input[type=checkbox]").checked = e.target.checked); total(); };
+  total();
+  if ($("#rgo")) $("#rgo").onclick = async e => {
+    const lines = rows.filter(tr => tr.querySelector("input[type=checkbox]").checked).map(tr => { const x = ro.suggestions[tr.dataset.i]; return { item_id: x.item_id, qty: +tr.querySelector(".qty").value, rate: x.rate }; }).filter(l => l.qty > 0);
+    e.target.disabled = true;
+    try { const v = await post("/smart/reorder", { supplier_id: +$("#rsup").value, lines }); toast(`${v.code} is waiting for your approval: ${rs(v.amount)}.`); VIEWS.smart(); }
+    catch (err) { toast(err.message, true); e.target.disabled = false; }
+  };
+  // rebalance
+  view.querySelectorAll("[data-m]").forEach(row => row.querySelector("[data-mv]").onclick = async e => {
+    const r = s.rebalance[row.dataset.m]; e.target.disabled = true;
+    try { const v = await post("/smart/transfer", { item_id: r.item_id, from: r.from, to: r.to, qty: r.qty }); toast(`${v.code} is waiting for your approval.`); VIEWS.smart(); }
+    catch (err) { toast(err.message, true); e.target.disabled = false; }
+  });
+  // recovery messages
+  const paint = () => {
+    const L = $("#rlang").value;
+    view.querySelectorAll("[data-r]").forEach(row => {
+      const r = s.recovery[row.dataset.r], m = r.messages[L];
+      const box = row.querySelector(".msg"); box.textContent = m; box.classList.toggle("ur", L === "ur");
+      row.querySelector("[data-wa]").href = "https://wa.me/?text=" + encodeURIComponent(m);
+      row.querySelector("[data-wa]").onclick = () => post("/smart/remind", { party_id: r.party_id, language: L }).catch(() => {});
+      row.querySelector("[data-copy]").onclick = async () => {
+        try { await navigator.clipboard.writeText(m); toast("Reminder copied."); } catch { toast("Select the text and copy it.", true); }
+        post("/smart/remind", { party_id: r.party_id, language: L }).catch(() => {});
+      };
+    });
+  };
+  if ($("#rlang")) { $("#rlang").onchange = paint; paint(); }
+  // approval queue
+  view.querySelectorAll("[data-q]").forEach(row => {
+    row.querySelector("[data-ok]").onclick = async e => { e.target.disabled = true;
+      try { const v = await post(`/inbox/${row.dataset.q}/approve`, {}); toast(`Posted ${v.code}. Stock and books are updated.`); VIEWS.smart(); } catch (err) { toast(err.message, true); e.target.disabled = false; } };
+    row.querySelector("[data-no]").onclick = async () => { try { await post(`/inbox/${row.dataset.q}/reject`, { reason: "Not now" }); toast("Rejected."); VIEWS.smart(); } catch (err) { toast(err.message, true); } };
+  });
+};
+
+/* Ask your books */
+S.askLog = [];
+const ROUTE_NAME = { profit: "Profit and loss", sales: "Sales vouchers", smart: "Smart actions", customers: "Customer ledger", suppliers: "Supplier ledger", stock: "Stock report", cashbook: "Cash book", dashboard: "Dashboard", agent: "Agent rights" };
+function answerHtml(a) {
+  const rtl = a.lang === "ur";
+  let h = `<div class="ans-text ${rtl ? "ur" : ""}" dir="${rtl ? "rtl" : "ltr"}">${esc(a.answer)}</div>`;
+  if (a.cards) h += `<div class="ans-cards">${a.cards.map(([k, v]) => `<div><span>${esc(k)}</span><b class="num">${typeof v === "number" && Math.abs(v) >= 1000 ? rs(v) : fmt(v)}</b></div>`).join("")}</div>`;
+  if (a.table) h += `<div class="tbl-wrap"><table><thead><tr>${a.table.cols.map((c, i) => `<th class="${typeof (a.table.rows[0] || [])[i] === "number" ? "n" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${a.table.rows.map(r => `<tr>${r.map((v, i) => `<td class="${typeof v === "number" ? "n" : ""}">${typeof v === "number" ? (Number.isInteger(v) ? fmt(v) : v) : esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  if (a.flags) h += `<div class="flags">${a.flags.slice(0, 6).map(flagRow).join("")}</div>`;
+  h += `<div class="ans-src"><span class="muted">From</span>${(a.source || []).map(s => `<button class="btn ghost sm" data-go="${s.view}">${esc(s.report)}</button>`).join("")}<span class="muted small">${dmy(a.period[0])} to ${dmy(a.period[1])}</span></div>`;
+  return h;
+}
+VIEWS.ask = async () => {
+  const sug = S.askSug || (S.askSug = await api("/ask/suggestions"));
+  const voice = "webkitSpeechRecognition" in window || "SpeechRecognition" in window;
+  view.innerHTML = head("Ask your books", "Ask in English, Urdu or Roman Urdu. Every number comes from a report in this ERP, and the answer says which one, so you can check it.") + `
+  <div class="ask">
+    <form id="askf" class="ask-bar" autocomplete="off"><input id="askq" placeholder="Is mahine Tyre Track ka munafa kitna hai?" aria-label="Ask a question about your books" maxlength="300" dir="auto">
+      ${voice ? `<select id="asklang" aria-label="Voice language"><option value="ur-PK">Urdu voice</option><option value="en-US">English voice</option></select><button type="button" class="btn ghost" id="askmic" aria-label="Ask by voice">${svg("mic")}</button>` : ""}
+      <button class="btn" type="submit">Ask</button></form>
+    <div class="chips">${[...sug.en.slice(0, 4), ...sug["ur-roman"].slice(0, 3), ...sug.ur.slice(0, 2)].map(q => `<button type="button" class="chip" dir="auto">${esc(q)}</button>`).join("")}</div>
+    <div id="asklog" class="ask-log" aria-live="polite">${S.askLog.map(x => `<div class="qa"><div class="q" dir="auto">${esc(x.q)}</div><div class="a">${answerHtml(x.a)}</div></div>`).join("") || `<div class="empty">Try a chip above. Answers work offline: no AI model reads your books, the ERP does the sums.</div>`}</div>
+  </div>`;
+  const ask = async q => {
+    q = q.trim(); if (!q) return;
+    $("#askq").value = "";
+    try { const a = await post("/ask", { q }); S.askLog.unshift({ q, a }); S.askLog = S.askLog.slice(0, 12); VIEWS.ask(); }
+    catch (err) { toast(err.message, true); }
+  };
+  $("#askf").onsubmit = e => { e.preventDefault(); ask($("#askq").value); };
+  view.querySelectorAll(".chip").forEach(c => c.onclick = () => ask(c.textContent));
+  wireFlags(view);
+  if (voice) $("#askmic").onclick = () => {
+    const R = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    R.lang = $("#asklang").value; R.interimResults = false;
+    $("#askmic").classList.add("rec");
+    R.onresult = e => ask(e.results[0][0].transcript);
+    R.onerror = e => toast(e.error === "not-allowed" ? "Allow the microphone to ask by voice." : "Didn't catch that. Try again.", true);
+    R.onend = () => $("#askmic") && $("#askmic").classList.remove("rec");
+    try { R.start(); } catch { toast("Voice is not available here.", true); }
+  };
+  $("#askq").focus();
+};
+
+/* Command palette: Ctrl+K or / opens it. Jump to any screen, or type a question for the books. */
+function palette() {
+  if ($(".palette")) return;
+  const items = NAV.flatMap(([g, list]) => list.map(([id, label, ic]) => ({ id, label, ic, g: g || "Home" })));
+  const m = document.createElement("div");
+  m.className = "modal palette-wrap";
+  m.innerHTML = `<div class="palette" role="dialog" aria-modal="true" aria-label="Go to or ask"><input id="pq" placeholder="Go to a screen, or ask your books…" aria-label="Go to a screen or ask a question" dir="auto"><div class="pl" role="listbox"></div><div class="pk muted"><span>↑↓ to move</span><span>Enter to open</span><span>Esc to close</span></div></div>`;
+  document.body.append(m);
+  let sel = 0, shown = [];
+  const close = () => m.remove();
+  const draw = () => {
+    const q = $("#pq").value.trim().toLowerCase();
+    shown = items.filter(x => !q || x.label.toLowerCase().includes(q) || x.g.toLowerCase().includes(q)).slice(0, 8);
+    if (q.length > 2) shown.push({ id: "ask", label: `Ask the books: “${$("#pq").value.trim()}”`, ic: "spark", g: "Question", q: $("#pq").value.trim() });
+    sel = Math.min(sel, shown.length - 1);
+    m.querySelector(".pl").innerHTML = shown.map((x, i) => `<button role="option" aria-selected="${i === sel}" class="${i === sel ? "on" : ""}" data-k="${i}">${svg(x.ic)}<span>${esc(x.label)}</span><small>${esc(x.g)}</small></button>`).join("");
+    m.querySelectorAll("[data-k]").forEach(b => b.onclick = () => pick(shown[b.dataset.k]));
+  };
+  const pick = async x => {
+    if (!x) return; close();
+    if (x.q) { go("ask"); try { const a = await post("/ask", { q: x.q }); S.askLog.unshift({ q: x.q, a }); VIEWS.ask(); } catch (err) { toast(err.message, true); } }
+    else go(x.id);
+  };
+  $("#pq").oninput = () => { sel = 0; draw(); };
+  $("#pq").onkeydown = e => {
+    if (e.key === "ArrowDown") { sel = (sel + 1) % shown.length; draw(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { sel = (sel - 1 + shown.length) % shown.length; draw(); e.preventDefault(); }
+    else if (e.key === "Enter") { pick(shown[sel]); e.preventDefault(); }
+    else if (e.key === "Escape") close();
+  };
+  m.onclick = e => { if (e.target === m) close(); };
+  draw(); $("#pq").focus();
+}
+document.addEventListener("keydown", e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing)) { e.preventDefault(); palette(); }
+});
+
 /* ---------------------------------------------------------------- start */
 (async () => {
   try { S.meta = await api("/meta"); }
@@ -442,6 +635,7 @@ VIEWS.userlog = async () => {
   $("#scope").innerHTML = branchOpts("", true);
   $("#scope").onchange = () => { S.branch = $("#scope").value; go(S.route); };
   $("#who").textContent = S.meta.user.name;
+  if ($("#kbar")) $("#kbar").onclick = palette;
   $("#today").textContent = dmy(isoToday());
   const r = (location.hash || "#dashboard").slice(1);
   await refreshBadge();
