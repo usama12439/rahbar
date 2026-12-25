@@ -53,6 +53,9 @@ def test_recovery_messages_and_rights(erp):
     ("What did customers ask for that we don't have?", "en", "lost"),
     ("Which shop is doing best?", "en", "compare"),
     ("How many 195/65R15 at the main shop?", "en", "stock"),
+    ("كم الربح هذا الشهر؟", "ar", "profit"),
+    ("من عليه أكبر ديون؟", "ar", "udhar"),
+    ("ماذا يجب أن أعيد طلبه؟", "ar", "reorder"),
 ])
 def test_ask(erp, q, lang, intent):
     a = ask(erp, q)
