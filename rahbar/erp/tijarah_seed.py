@@ -226,11 +226,37 @@ def build(path: Path) -> Path:
         sold = erp._one("""SELECT COALESCE(SUM(l.qty), 0) AS q FROM voucher_lines l JOIN vouchers v ON v.id = l.voucher_id
                            WHERE v.vtype = 'SL' AND l.item_id = ? AND v.date > date(?, '-30 day')""", (it["id"], end.isoformat()))["q"]
         erp._x("UPDATE items SET reorder_level = ? WHERE id = ?", (max(4, round(sold * 1.95)), it["id"]))
+    _anomalies(erp, V, accts, end, rnd)
     erp._x("DELETE FROM userlog")
     erp.log("owner", "books opened", f"Demo books from {start:%d/%m/%Y} to {end:%d/%m/%Y}")
+    erp.log("rahbar", "blocked", "Tried 'see_costs' without the right")
     erp._db.close()
     tmp.replace(path)
     return path
+
+
+def _anomalies(erp, V, accts, end, rnd):
+    """A few invented problems for the owner's daily brief to find, as real books always have."""
+    d = lambda n: (end - timedelta(days=n)).isoformat()
+    def stocked(bid, n=2):
+        return [i for i in erp.items() if i["stock"].get(bid, 0) >= n]
+    # 1. A shop sells below cost.
+    it = max(stocked("daniyal"), key=lambda i: i["avg_cost"])
+    cost = erp.avg_cost(it["id"], "daniyal")
+    V("SL", "daniyal", [{"item_id": it["id"], "qty": 2, "rate": round(cost * 0.9 / 100) * 100}],
+      paid=2 * round(cost * 0.9 / 100) * 100, account_id=accts["daniyal"][0], vdate=d(2))
+    # 2. A big discount that still covers cost.
+    it = max(stocked("bin_ibrahim", 4), key=lambda i: i["sale_rate"])
+    rate = round(max(it["sale_rate"] * 0.86, erp.avg_cost(it["id"], "bin_ibrahim") * 1.02) / 100) * 100
+    V("SL", "bin_ibrahim", [{"item_id": it["id"], "qty": 4, "rate": rate}], paid=4 * rate,
+      account_id=accts["bin_ibrahim"][0], vdate=d(4))
+    # 3. An unusual expense.
+    V("EX", "tyre_track", account_id=accts["tyre_track"][0], amount=64000, head="Generator repair", vdate=d(3))
+    # 4. Customers asked Rahbar for a size no branch carries, and for one that ran out at the main shop.
+    rows = [(f"{d(k)} 1{k}:2{k}", f"seed{k:02d}", "205/60R16", "tyre", 0, 0) for k in (1, 1, 2, 3, 5, 6)]
+    rows += [(f"{d(k)} 12:4{k}", f"seed{k + 20:02d}", "195/65R15", "tyre", 6, 1) for k in (1, 2, 4)]
+    erp._db.executemany("INSERT INTO demand VALUES (?,?,?,?,?,?)", rows)
+    erp._db.commit()
 
 
 def _settle(erp, bid, bank_from, bank_to, amount, ds):

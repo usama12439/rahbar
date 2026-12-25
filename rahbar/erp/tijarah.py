@@ -442,12 +442,18 @@ class TijarahERP:
                                       source="rahbar", ref=v["code"])
         elif v["vtype"] == "TR":
             new = self.create_voucher(user_id, "TR", v["branch_id"], lines, to_branch_id=v["to_branch_id"],
-                                      note=f"Approved Rahbar request {v['code']}", source="rahbar", ref=v["code"])
+                                      note=f"Approved {'smart action' if v['source'] == 'smart' else 'Rahbar request'} {v['code']}",
+                                      source=v["source"], ref=v["code"])
+        elif v["vtype"] == "PU":
+            # A smart reorder becomes a purchase invoice on the supplier's credit.
+            new = self.create_voucher(user_id, "PU", v["branch_id"], lines, party_id=v["party_id"],
+                                      note=f"From smart reorder {v['code']}", source="smart", ref=v["code"])
         else:
             raise ValueError("Nothing to approve.")
         self._x("UPDATE vouchers SET status = 'approved', ref = ? WHERE id = ?", (new["code"], vid))
         self._x("UPDATE tasks SET status = 'closed' WHERE voucher_id = ?", (vid,))
-        self.log(user_id, "approved AI request", f"{v['code']} became {new['code']}")
+        self.log(user_id, "approved smart action" if v["source"] == "smart" else "approved AI request",
+                 f"{v['code']} became {new['code']}")
         return new
 
     def reject(self, vid: int, user_id: str = "owner", reason: str = "") -> dict:
@@ -459,6 +465,33 @@ class TijarahERP:
         self._x("UPDATE tasks SET status = 'closed' WHERE voucher_id = ?", (vid,))
         self.log(user_id, "rejected AI request", f"{v['code']} {reason}")
         return self.voucher(vid)
+
+    # ------------------------------------------------------------ smart actions (suggested by insights, decided by staff)
+    def smart_reorder(self, user_id: str, supplier_id: int, lines: list[dict]) -> dict:
+        """Turn reorder suggestions into one purchase order at the head office. Stock arrives only on approval."""
+        self.need(user_id, "purchases")
+        head = self._one("SELECT id FROM branches WHERE is_head = 1")["id"]
+        v = self.create_voucher(user_id, "PU", head, lines, party_id=supplier_id, status="requested", source="smart",
+                                note="Smart reorder: sales speed, stock cover and what customers asked Rahbar for")
+        return v
+
+    def smart_transfer(self, user_id: str, item_id: str, from_branch: str, to_branch: str, qty: int) -> dict:
+        """Move idle stock to the shop that is selling it."""
+        self.need(user_id, "transfers")
+        if self.qty(item_id, from_branch) < int(qty):
+            raise ValueError(f"Only {self.qty(item_id, from_branch)} in stock at {self.branch_name(from_branch)}.")
+        return self.create_voucher(user_id, "TR", from_branch, [{"item_id": item_id, "qty": qty}], to_branch_id=to_branch,
+                                   status="requested", source="smart",
+                                   note="Smart rebalance: idle at one shop, running out at another")
+
+    def remind(self, user_id: str, party_id: int, language: str) -> dict:
+        """Record that a reminder went to a customer. The owner sends it from his own WhatsApp."""
+        self.need(user_id, "payments")
+        p = self._one("SELECT * FROM parties WHERE id = ? AND kind = 'customer'", (party_id,))
+        if not p:
+            raise KeyError(party_id)
+        self.log(user_id, "udhar reminder", f"{p['name']} ({self.branch_name(p['branch_id'])}), {language}")
+        return {"ok": True, "party": p["name"]}
 
     # ------------------------------------------------------------ reports
     def _bal(self, branch_id: str | None, like: str, upto: str | None = None) -> float:
