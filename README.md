@@ -15,6 +15,10 @@ Built by Usama Majeed for the Beyond Data Challenge at NextGen2030 2.0 (Jeddah, 
 
 ![TijarahOS ERP, Al Majeed Traders edition](docs/erp-screenshot.png)
 
+| Smart actions | Ask your books |
+|---|---|
+| ![Smart actions](docs/smart-actions.png) | ![Ask your books](docs/ask-your-books.png) |
+
 ## Why
 
 My family runs a tyre business in Lahore: a head office that buys stock for every branch, and four shops that sell for cash and on credit. I build TijarahOS, the ERP for businesses like ours. Customers ask the same things all day: which tyre fits my car, is it in stock at my branch, how much is it. The answers are already in the books, but customers can't reach them and staff can't answer every message while serving at the counter. So I built the ERP and the agent as one system.
@@ -27,6 +31,20 @@ My family runs a tyre business in Lahore: a head office that buys stock for ever
 4. The customer says "I'll take 4". Rahbar sends a **sale order** at the owner's rate. Nothing is charged and no stock moves.
 5. Staff open the **AI inbox**, approve the transfer and post the order as a **sales invoice**. Stock moves, cash and ledgers update, and the dashboard shows the sale that came from the chat.
 6. Every request, and every attempt outside Rahbar's rights, is in the **user log**.
+7. What customers asked for and couldn't get flows back into **Smart actions**: the next purchase order is sized from sales speed *and* chat demand.
+
+## What other ERPs and bots don't do
+
+I looked at what leading systems offer (Odoo and Zoho Inventory for demand-based reorder points and transfers, NetSuite/Acumatica-style AI assistants and anomaly detection, and Pakistani khata apps like Udhaar Book and DigiKhata for WhatsApp udhar reminders) and put the useful parts into one system, plus things none of them join up:
+
+| Feature | What it does | Why it's different |
+|---|---|---|
+| **Chat-to-purchase loop** | Sizes customers asked Rahbar for (in stock or not) feed the reorder plan; sizes nobody carries are flagged with an estimated lost-sales value | ERPs forecast from sales only, so demand you never served is invisible to them |
+| **Smart actions** | Reorder (sales/day × lead time + safety, never below reorder level, sets of 4), shop-to-shop rebalancing of idle stock, udhar recovery ranked by risk | Every suggestion is a voucher staff approve: nothing posts itself |
+| **Udhar reminders in the customer's language** | Ready messages in Roman Urdu, Urdu or English, sent from the owner's own WhatsApp, logged in the user log | Khata apps remind; they don't know which bills are past the credit period in a multi-branch ledger |
+| **Today's brief** | Sales below cost, big discounts, unusual expenses, stock-outs customers asked about, and what the ERP refused the AI | Anomaly checks on the real postings, each linked to its voucher |
+| **Ask your books** | The owner asks in English, Urdu or Roman Urdu ("Is mahine Tyre Track ka munafa?") and gets the figure, a table and the report it came from; works offline, voice input where the browser allows | The ERP does the sums; no model sees or invents a number |
+| **Command palette** | Ctrl+K to jump to any screen or ask a question | |
 
 ## The ERP (`/erp`)
 
@@ -34,7 +52,9 @@ Modelled on the portal the Al Majeed group uses, with invented data: Al Majeed T
 
 | Area | What it does |
 |---|---|
-| Dashboard | **Your position** per branch = receivable + stock + cash + banks − payable; sales for 30 days; profit this month; low stock; what Rahbar is waiting on |
+| Ask your books | Questions in English, Urdu or Roman Urdu answered from the ledger, with the source report |
+| Smart actions | Reorder, rebalance, udhar recovery with WhatsApp reminders, approval queue, everything the daily brief found |
+| Dashboard | **Today's brief**, **Your position** per branch = receivable + stock + cash + banks − payable; sales for 30 days; profit this month; low stock; what Rahbar is waiting on |
 | Sales | Sales invoice (cash or udhar), sales vouchers, customer ledger, aging |
 | Purchase | Purchase invoice at the rate actually paid, supplier ledger |
 | Inventory | Stock transfer (head office → shop, at average cost), stock report per branch, items and fixed sale rates |
@@ -99,7 +119,7 @@ uvicorn rahbar.server:app --port 8000
 
 With Docker: `docker build -t rahbar . && docker run -p 8000:8000 rahbar`
 
-Tests: `pytest` (46 tests: double-entry balance, stock never negative, the position formula, cash and credit sales, invalid vouchers, the agent's rights, approvals, profit at average cost, all four languages, every tool, price rules and both engines).
+Tests: `pytest` (59 tests: smart actions and the daily brief, ask-your-books answers matching the reports, double-entry balance, stock never negative, the position formula, cash and credit sales, invalid vouchers, the agent's rights, approvals, profit at average cost, all four languages, every tool, price rules and both engines).
 
 The ERP has no login so judges can try it; it acts as the Owner. A real deployment puts it behind sign-in with the users and rights shown in **Users and rights**.
 
@@ -115,6 +135,9 @@ The ERP has no login so judges can try it; it acts as the Owner. A real deployme
 | POST | `/api/books/inbox/{id}/approve` · `/reject` | Turn a request into a posted voucher, or reject it |
 | GET | `/api/books/ledger`, `/profit`, `/cashbook`, `/aging`, `/stock` | Reports |
 | GET | `/api/books/users`, `/userlog` | Users, rights and the user log |
+| GET | `/api/books/smart` | Daily brief, reorder, rebalance, udhar recovery, lost sales, approval queue |
+| POST | `/api/books/smart/reorder` · `/transfer` · `/remind` | Make a purchase order or transfer for approval; log a reminder |
+| POST | `/api/books/ask` | `{"q"}` → answer, figures, table and source report (owner rights) |
 | GET | `/docs` | Interactive API documentation |
 
 ## Project layout
@@ -123,6 +146,8 @@ The ERP has no login so judges can try it; it acts as the Owner. A real deployme
 rahbar/
   erp/tijarah.py       the TijarahOS ERP: vouchers, postings, stock, reports, rights, AI inbox
   erp/tijarah_seed.py  three months of invented books for Al Majeed Traders
+  erp/insights.py      smart actions and the daily brief, computed from the books
+  erp/ask.py           "Ask your books": owner questions in English, Urdu, Roman Urdu
   erp/__init__.py      connector interface and the light connector for other ERPs
   agent.py             planner, Gemini engine, fallback
   tools.py             the nine tools the agent can call
